@@ -93,10 +93,12 @@ function F1Entry() {
     );
   }
   const remembered = rememberedSeason();
+  const thisYear = new Date().getFullYear();
+  // The next season (listed from October) opens only when chosen.
   const target =
     seasons.data.find((s) => s.year === remembered)?.year ??
-    seasons.data[0]?.year ??
-    new Date().getFullYear();
+    seasons.data.find((s) => s.year <= thisYear)?.year ??
+    thisYear;
   return <Navigate to={`/${target}`} replace />;
 }
 

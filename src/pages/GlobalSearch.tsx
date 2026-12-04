@@ -4,7 +4,9 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { searchHub } from '../lib/hub';
 import { HUB_LABELS, useHubs } from './hubs';
 
-/** Header search for drivers and teams of every championship (current seasons). */
+const KIND_LABELS = { driver: 'пилот', team: 'команда', manufacturer: 'марка', circuit: 'трасса' } as const;
+
+/** Header search for drivers, teams, makes and circuits of every championship (current seasons). */
 export function GlobalSearch() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -49,12 +51,12 @@ export function GlobalSearch() {
             ref={input}
             type="search"
             role="combobox"
-            aria-label="Пилот, команда или трасса любого чемпионата"
+            aria-label="Пилот, команда, марка или трасса любого чемпионата"
             aria-expanded={results.length > 0}
             aria-controls={listId}
             aria-activedescendant={results.length ? `${listId}-${active}` : undefined}
             aria-autocomplete="list"
-            placeholder="Пилот, команда или трасса…"
+            placeholder="Пилот, команда, марка или трасса…"
             autoComplete="off"
             value={query}
             onChange={(e) => {
@@ -78,7 +80,7 @@ export function GlobalSearch() {
             </p>
           ) : query.trim().length < 2 ? (
             <p className="site-search__hint muted small">
-              Пилоты, команды и трассы текущих сезонов: {hubs.hubs.map((h) => h.label).join(', ')}.
+              Пилоты, команды, марки и трассы текущих сезонов: {hubs.hubs.map((h) => h.label).join(', ')}.
             </p>
           ) : results.length === 0 ? (
             <p className="site-search__hint muted small" role="status">
@@ -107,7 +109,7 @@ export function GlobalSearch() {
                 </span>
                 <span className="site-search__name">{r.name}</span>
                 <span className="muted small">
-                  {r.kind === 'driver' ? 'пилот' : r.kind === 'team' ? 'команда' : 'трасса'}
+                  {KIND_LABELS[r.kind]}
                   {r.note ? ` · ${r.note}` : ''}
                 </span>
               </li>

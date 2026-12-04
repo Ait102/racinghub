@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 
 import { useResource } from '../../../hooks/useResource';
 import { wikipedia } from '../api/wikipedia';
-import { isSeasonId, wecSeasons } from '../data/seasons';
+import { currentWecSeason, isSeasonId } from '../data/seasons';
 import type { ProfileKind } from '../domain/profiles';
 
 export function useWecProfile(article: string, kind: ProfileKind) {
@@ -95,5 +95,5 @@ export function defaultWecSeason(): string {
   } catch {
     /* optional */
   }
-  return wecSeasons()[0];
+  return currentWecSeason();
 }

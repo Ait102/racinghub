@@ -1,14 +1,18 @@
 // F1 for the site-wide search and "today in motorsport": the current season from Jolpica.
-import { circuitEntries, type SeriesHub } from '../../lib/hub';
+import { circuitEntries, type HubRace, type SeriesHub } from '../../lib/hub';
+import { lastListedYear } from '../../lib/yearSeasons';
 import { jolpica } from './api/jolpica';
 import { driverName } from './domain/mappers';
+import type { RaceEvent } from './domain/types';
 
 export async function loadHub(now = new Date()): Promise<SeriesHub> {
   const year = now.getFullYear();
-  const [races, drivers, teams] = await Promise.all([
+  const [races, drivers, teams, next] = await Promise.all([
     jolpica.getRaces(year),
     jolpica.getDriverStandings(year).catch(() => null),
     jolpica.getConstructorStandings(year).catch(() => null),
+    // From October the next season's calendar is out: its races join "today in motorsport" too.
+    lastListedYear(now) > year ? jolpica.getRaces(year + 1).catch(() => null) : null,
   ]);
   const lastRound = drivers?.data.round ?? null;
   return {
@@ -35,18 +39,25 @@ export async function loadHub(now = new Date()): Promise<SeriesHub> {
         })),
       ),
     ],
-    races: races.data.flatMap((race) =>
-      race.date
-        ? [
-            {
-              name: race.name,
-              place: race.circuitName,
-              start: race.time ? `${race.date}T${race.time}` : race.date,
-              to: `/${year}/race/${race.round}`,
-              done: lastRound !== null && race.round <= lastRound,
-            },
-          ]
-        : [],
-    ),
+    races: [
+      ...hubRaces(races.data, (round) => lastRound !== null && round <= lastRound),
+      ...hubRaces(next?.data ?? [], () => false),
+    ],
   };
+}
+
+function hubRaces(races: RaceEvent[], done: (round: number) => boolean): HubRace[] {
+  return races.flatMap((race) =>
+    race.date
+      ? [
+          {
+            name: race.name,
+            place: race.circuitName,
+            start: race.time ? `${race.date}T${race.time}` : race.date,
+            to: `/${race.seasonYear}/race/${race.round}`,
+            done: done(race.round),
+          },
+        ]
+      : [],
+  );
 }

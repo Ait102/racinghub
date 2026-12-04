@@ -89,7 +89,9 @@ test('DTM timetable of both races and the circuit map; the header search finds c
   await expect(page.getByRole('img', { name: /Схема трассы Circuit Zandvoort/ })).toBeVisible();
 
   await page.getByRole('button', { name: 'Поиск' }).click();
-  await page.getByRole('combobox', { name: 'Пилот, команда или трасса любого чемпионата' }).fill('zandvoort');
+  await page
+    .getByRole('combobox', { name: 'Пилот, команда, марка или трасса любого чемпионата' })
+    .fill('zandvoort');
   const option = page.getByRole('option').filter({ hasText: 'DTM' }).filter({ hasText: 'трасса' });
   await option.first().click();
   await expect(page).toHaveURL(/#\/dtm\/2026\/circuit\//);

@@ -1,5 +1,6 @@
 // WEC seasons since the championship started in 2012. Two seasons spanned two years
 // ("super seasons"): 2018–19 and 2019–20; there was no separate 2020 or 2018 season.
+import { lastListedYear } from '../../../lib/yearSeasons';
 
 const FIRST_WEC_YEAR = 2012;
 
@@ -8,8 +9,13 @@ export function wecSeasons(now: Date = new Date()): string[] {
   const ids: string[] = [];
   for (let y = FIRST_WEC_YEAR; y <= 2017; y++) ids.push(String(y));
   ids.push('2018-19', '2019-20');
-  for (let y = 2021; y <= now.getFullYear(); y++) ids.push(String(y));
+  for (let y = 2021; y <= lastListedYear(now); y++) ids.push(String(y));
   return ids.reverse();
+}
+
+/** The season of the current year: opened by default, the next one only when chosen. */
+export function currentWecSeason(now: Date = new Date()): string {
+  return String(now.getFullYear());
 }
 
 const SEASON_ID_RE = /^\d{4}(?:-\d{2})?$/;

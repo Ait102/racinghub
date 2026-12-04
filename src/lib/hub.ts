@@ -7,7 +7,7 @@ export type HubSeriesId = 'f1' | 'wec' | 'fe' | 'imsa' | 'dtm';
 
 export interface HubEntry {
   name: string;
-  kind: 'driver' | 'team' | 'circuit';
+  kind: 'driver' | 'team' | 'manufacturer' | 'circuit';
   /** Site route of the profile or of the standings that list the name. */
   to: string;
   /** Team, car or class shown next to the name. */
@@ -40,7 +40,7 @@ const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
 export function searchHub(
   hubs: SeriesHub[],
   query: string,
-  limit = 12,
+  limit = 20,
 ): Array<HubEntry & { hub: SeriesHub }> {
   const words = fold(query).split(/\s+/).filter(Boolean);
   if (words.length === 0 || words.join('').length < 2) return [];
@@ -55,11 +55,18 @@ export function searchHub(
       out.push({ ...entry, hub });
     }
   }
-  // Names that start with the query first, then the rest in series order.
+  // Names that start with the query first, then names that contain it, then names found only by
+  // their note (team or car) — teams before drivers there; series order within each group.
   const first = fold(query.trim());
+  const rank = (e: HubEntry) => {
+    const name = fold(e.name);
+    if (name.startsWith(first)) return 0;
+    if (words.every((w) => name.includes(w))) return 1;
+    return e.kind === 'driver' ? 3 : 2;
+  };
   return out
-    .map((e, i) => ({ e, i, starts: fold(e.name).startsWith(first) ? 0 : 1 }))
-    .sort((a, b) => a.starts - b.starts || a.i - b.i)
+    .map((e, i) => ({ e, i, rank: rank(e) }))
+    .sort((a, b) => a.rank - b.rank || a.i - b.i)
     .slice(0, limit)
     .map(({ e }) => e);
 }
@@ -105,25 +112,37 @@ export function circuitEntries(
 }
 
 /**
- * Drivers and teams listed in Wikipedia standings tables (each member of a crew sharing a row).
- * `link` gives the site route for a name; manufacturers' tables are left out.
+ * Drivers, teams and manufacturers listed in Wikipedia standings tables (each member of a crew
+ * sharing a row). `link` gives the site route for a name.
  */
 export function standingEntries(
   tables: StandingTable[],
   link: (who: Named, table: StandingTable) => string,
-  note?: (table: StandingTable) => string | undefined,
+  note?: (table: StandingTable, who: Named) => string | undefined,
 ): HubEntry[] {
   const seen = new Set<string>();
   return tables.flatMap((table) => {
-    if (table.kind === 'manufacturers') return [];
-    const kind = table.kind === 'drivers' ? ('driver' as const) : ('team' as const);
+    const kind =
+      table.kind === 'drivers'
+        ? ('driver' as const)
+        : table.kind === 'manufacturers'
+          ? ('manufacturer' as const)
+          : ('team' as const);
     return table.rows.flatMap((row) =>
       (row.crew ?? [row.name]).flatMap((who) => {
         const key = `${kind}|${who.name}`;
         if (!who.name.trim() || seen.has(key)) return [];
         seen.add(key);
-        return [{ name: who.name, kind, to: link(who, table), note: note?.(table) }];
+        return [{ name: who.name, kind, to: link(who, table), note: note?.(table, who) }];
       }),
     );
   });
+}
+
+/**
+ * Note of a driver or team with the cars it entered (from the season's entry list), so that a
+ * search for a make finds the teams that race it ("Ferrari" → "AF Corse").
+ */
+export function carNote(note: string | undefined, cars: string[]): string | undefined {
+  return [note, [...new Set(cars.filter(Boolean))].join(', ')].filter(Boolean).join(' · ') || undefined;
 }

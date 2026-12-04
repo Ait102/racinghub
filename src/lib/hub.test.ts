@@ -1,7 +1,15 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 
-import { circuitEntries, daysTo, searchHub, standingEntries, upcomingRaces, type SeriesHub } from './hub';
+import {
+  carNote,
+  circuitEntries,
+  daysTo,
+  searchHub,
+  standingEntries,
+  upcomingRaces,
+  type SeriesHub,
+} from './hub';
 import type { StandingTable } from './wikiStandings';
 
 const hub = (series: SeriesHub['series'], over: Partial<SeriesHub>): SeriesHub => ({
@@ -45,6 +53,33 @@ describe('searchHub', () => {
     expect(searchHub([f1, wec], 'merc').map((e) => e.name)).toEqual(['Mercedes', 'Kimi Antonelli']);
     expect(searchHub([f1, wec], 'm')).toEqual([]);
   });
+
+  it('finds teams and drivers of other series by the car in their note, teams first', () => {
+    const imsa = hub('imsa', {
+      entries: [
+        {
+          name: 'Daniel Serra',
+          kind: 'driver',
+          to: '/imsa/2026/driver/serra',
+          note: carNote('GTD Pro', ['Ferrari 296 GT3']),
+        },
+        {
+          name: 'Risi Competizione',
+          kind: 'team',
+          to: '/imsa/2026/team/risi',
+          note: carNote('GTD Pro', ['Ferrari 296 GT3', 'Ferrari 296 GT3']),
+        },
+        { name: 'Ferrari', kind: 'manufacturer', to: '/imsa/2026/standings', note: carNote(undefined, []) },
+      ],
+    });
+    const found = searchHub([f1, imsa], 'ferrari');
+    expect(found.map((e) => [e.hub.series, e.name])).toEqual([
+      ['imsa', 'Ferrari'],
+      ['imsa', 'Risi Competizione'],
+      ['imsa', 'Daniel Serra'],
+    ]);
+    expect(found[1].note).toBe('GTD Pro · Ferrari 296 GT3');
+  });
 });
 
 describe('upcomingRaces', () => {
@@ -56,7 +91,7 @@ describe('upcomingRaces', () => {
 });
 
 describe('standingEntries', () => {
-  it('splits crews and skips manufacturers', () => {
+  it('splits crews and lists manufacturers as makes', () => {
     const table = (kind: StandingTable['kind'], names: string[]): StandingTable => ({
       id: kind,
       title: kind,
@@ -85,6 +120,7 @@ describe('standingEntries', () => {
       ['A One', 'driver', '/drivers/A One'],
       ['B Two', 'driver', '/drivers/B Two'],
       ['Team', 'team', '/teams/Team'],
+      ['Make', 'manufacturer', '/manufacturers/Make'],
     ]);
   });
 });

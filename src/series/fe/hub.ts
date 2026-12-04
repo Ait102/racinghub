@@ -17,7 +17,7 @@ export async function loadHub(now = new Date()): Promise<SeriesHub> {
       ...standingEntries(
         named.standings,
         (who, table) =>
-          who.article && validArticle(who.article)
+          table.kind !== 'manufacturers' && who.article && validArticle(who.article)
             ? `/fe/${named.id}/${table.kind === 'drivers' ? 'driver' : 'team'}/${encodeURIComponent(who.article)}`
             : `/fe/${named.id}/${table.kind === 'drivers' ? 'drivers' : 'teams'}`,
         () => `сезон ${seasonLabel(named.id)}`,

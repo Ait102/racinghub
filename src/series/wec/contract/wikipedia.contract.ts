@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createClient } from '../../../api/client';
 import { createWikipedia, WIKI_API, WIKI_PROVIDER } from '../api/wikipedia';
-import { wecSeasons } from '../data/seasons';
+import { currentWecSeason } from '../data/seasons';
 import { compareSeasons } from '../domain/compare';
 
 const client = createClient({
@@ -21,7 +21,7 @@ const client = createClient({
 const wiki = createWikipedia(client);
 
 /** First season, a two-year super season and the newest one cover all layouts. */
-const SEASONS = ['2012', '2019-20', wecSeasons()[0]];
+const SEASONS = ['2012', '2019-20', currentWecSeason()];
 
 describe('Википедия: статьи сезонов WEC', () => {
   for (const id of SEASONS) {
@@ -87,7 +87,7 @@ describe('Википедия: профили и заявочные списки'
     expect(common!.b[0].points).toBeTruthy();
   });
   it('заявки текущего сезона содержат пилотов до появления результатов', async () => {
-    const drivers = (await wiki.getParticipants(wecSeasons()[0], true)).data;
+    const drivers = (await wiki.getParticipants(currentWecSeason(), true)).data;
     expect(drivers.length, 'не разобран раздел Entries').toBeGreaterThan(40);
     expect(drivers.some((d) => d.who.article === 'Sébastien Buemi')).toBe(true);
   });

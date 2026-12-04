@@ -1,6 +1,7 @@
 // Jolpica-F1 endpoints mapped to the internal model.
 import { ApiError, createClient, type ApiClient, type GetOptions } from '../../../api/client';
 import type { DataMeta, Fetched } from '../../../api/types';
+import { lastListedYear } from '../../../lib/yearSeasons';
 import { addCounts, CONSTRUCTORS_CUP_FROM, countOneTwos, winSpan } from '../domain/career';
 import {
   arr,
@@ -40,6 +41,7 @@ import type {
   Standings,
   TeamCareer,
 } from '../domain/types';
+import { getWikiCalendar } from './wikiCalendar';
 
 export const JOLPICA_BASE = 'https://api.jolpi.ca/ergast/f1';
 export const JOLPICA_PROVIDER = 'Jolpica-F1';
@@ -399,12 +401,37 @@ export function createJolpica(api: ApiClient = jolpicaClient) {
 
     async getSeasons(opts?: GetOptions): Promise<Fetched<Season[]>> {
       const res = await getPaged(api, '/seasons/', (mr) => arr(rec(mr.SeasonTable).Seasons), opts);
-      return { data: mapSeasons(res.data.items), meta: res.meta };
+      const seasons = mapSeasons(res.data.items);
+      // From October the next season is listed before Jolpica has it: its calendar comes from Wikipedia.
+      const next = lastListedYear();
+      if (seasons.length && seasons[0].year < next) seasons.unshift({ year: next, label: `Сезон ${next}` });
+      return { data: seasons, meta: res.meta };
+    },
+
+    async getCircuits(opts?: GetOptions): Promise<Fetched<Circuit[]>> {
+      const res = await getPaged(api, '/circuits/', (mr) => arr(rec(mr.CircuitTable).Circuits), opts);
+      return {
+        data: res.data.items.map(mapCircuit).filter((c): c is Circuit => c !== null),
+        meta: res.meta,
+      };
     },
 
     async getRaces(season: number, opts?: GetOptions): Promise<Fetched<RaceEvent[]>> {
       const res = await getPaged(api, `${seasonPath(season)}/races/`, racesOf, opts);
-      return { data: mapRaces(res.data.items), meta: res.meta };
+      const races = mapRaces(res.data.items);
+      if (races.length || season <= new Date().getFullYear()) return { data: races, meta: res.meta };
+      // A future season Jolpica has no calendar for yet: the Wikipedia calendar, circuits matched to Jolpica.
+      return getWikiCalendar(
+        season,
+        async () => {
+          const [circuits, previous] = await Promise.all([
+            this.getCircuits(opts),
+            this.getRaces(season - 1, opts),
+          ]);
+          return { circuits: circuits.data, previous: previous.data };
+        },
+        opts,
+      );
     },
 
     async getRaceResults(
