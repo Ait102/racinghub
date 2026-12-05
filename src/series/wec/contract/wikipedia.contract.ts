@@ -3,17 +3,16 @@
 // They fail when the WEC articles change in a way our parser no longer understands:
 // renamed sections, reordered columns, a different table layout.
 // Run: npm run test:contract
-import { describe, expect, it } from 'vitest';
+import { describe, expect } from 'vitest';
 
-import { createClient } from '../../../api/client';
+import { contractClient, liveIt as it } from '../../../api/contract';
 import { createWikipedia, WIKI_API, WIKI_PROVIDER } from '../api/wikipedia';
 import { currentWecSeason } from '../data/seasons';
 import { compareSeasons } from '../domain/compare';
 
-const client = createClient({
+const client = contractClient({
   baseUrl: WIKI_API,
   provider: WIKI_PROVIDER,
-  storage: null,
   minIntervalMs: 300,
   timeoutMs: 30_000,
   validate: (j) => ((j as { parse?: unknown })?.parse ? null : 'no parse'),
@@ -39,7 +38,9 @@ describe('Википедия: статьи сезонов WEC', () => {
         'ни у одного этапа нет победителей — сводка Race results изменилась',
       ).toBeGreaterThan(0);
       for (const r of done) {
-        expect(r.report, `у этапа ${r.round} нет ссылки на статью о гонке`).toBeTruthy();
+        // The article of the latest race is often written (and linked) weeks after it.
+        if (r !== done.at(-1))
+          expect(r.report, `у этапа ${r.round} нет ссылки на статью о гонке`).toBeTruthy();
         expect(r.winners[0].drivers.length, `у победителя этапа ${r.round} нет экипажа`).toBeGreaterThan(0);
       }
       expect(

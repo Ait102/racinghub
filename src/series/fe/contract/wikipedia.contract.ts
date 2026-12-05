@@ -1,15 +1,14 @@
 // @vitest-environment jsdom
 // Live English Wikipedia checks, run separately with npm run test:contract.
-import { describe, expect, it } from 'vitest';
+import { describe, expect } from 'vitest';
 
-import { createClient } from '../../../api/client';
+import { contractClient, liveIt as it } from '../../../api/contract';
 import { createWikipedia, WIKI_API, WIKI_PROVIDER } from '../api/wikipedia';
 
 const wiki = createWikipedia(
-  createClient({
+  contractClient({
     baseUrl: WIKI_API,
     provider: WIKI_PROVIDER,
-    storage: null,
     minIntervalMs: 1000,
     timeoutMs: 30_000,
     validate: (json) => ((json as { parse?: unknown })?.parse ? null : 'no parse'),

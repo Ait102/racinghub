@@ -1,17 +1,16 @@
 // Contract checks against the LIVE Jolpica API (not part of `npm test`).
 // They fail when the API is down or its JSON changes in a way our mappers no longer understand.
 // Run: npm run test:contract
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect } from 'vitest';
 
-import { createClient } from '../../../api/client';
+import { contractClient, liveIt as it, liveBeforeAll } from '../../../api/contract';
 import { createJolpica, JOLPICA_BASE, JOLPICA_PROVIDER } from '../api/jolpica';
 import type { RaceEvent } from '../domain/types';
 
 // Slower pace than the app (≈2 req/s), no browser storage.
-const client = createClient({
+const client = contractClient({
   baseUrl: JOLPICA_BASE,
   provider: JOLPICA_PROVIDER,
-  storage: null,
   minIntervalMs: 500,
   timeoutMs: 20_000,
 });
@@ -24,10 +23,11 @@ let season: number;
 let races: RaceEvent[];
 let lastRound: number | null;
 
-beforeAll(async () => {
+liveBeforeAll(async () => {
   const seasons = await api.getSeasons();
   expect(seasons.data.length, 'список сезонов пуст').toBeGreaterThan(70);
-  season = seasons.data[0].year;
+  // From October the next season is listed too (calendar only): check the current one.
+  season = seasons.data.find((s) => s.year <= new Date().getUTCFullYear())!.year;
   races = (await api.getRaces(season)).data;
   lastRound = (await api.getDriverStandings(season)).data.round;
 });

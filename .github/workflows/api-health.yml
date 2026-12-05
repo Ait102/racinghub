@@ -1,7 +1,8 @@
 name: API health check
 
-# Weekly check that the data sources (Jolpica-F1 for F1, Wikipedia for WEC) still work
-# and still match our parsers.
+# Weekly check that the data sources (Jolpica-F1 for F1, Wikipedia for WEC and Formula E) still
+# work and still match our parsers. A source that refuses the CI robot (429, 403) skips its checks
+# with a note (src/api/contract.ts): only data we no longer read fails the run.
 on:
   schedule:
     - cron: '0 6 * * 1' # Mondays 06:00 UTC
@@ -16,8 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
