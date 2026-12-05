@@ -3,10 +3,13 @@ import { Link } from 'react-router-dom';
 
 import { DataState } from '../../../components/DataState';
 import { Flag, Moment } from '../../../components/ui';
+import { WeekendDates } from '../../../components/WeekendSchedule';
 import { useNow } from '../../../hooks/useNow';
+import { weekendSpan } from '../../../lib/raceSchedule';
 import { SprintBadge, StatusBadge } from '../components/bits';
 import { preloadCircuit } from '../data/circuits';
 import { findNextRace, raceStatus, STATUS_LABELS, type RaceStatus } from '../domain/status';
+import type { RaceEvent } from '../domain/types';
 import { useDriverStandings, useRaces } from '../hooks/data';
 import { PageHeader, SeasonGuard } from './common';
 
@@ -108,9 +111,7 @@ function Calendar({ season }: { season: number }) {
                           {[race.locality, race.country].filter(Boolean).join(', ') || 'Место не указано'}
                         </span>
                         <span className="race-card__circuit muted">{race.circuitName ?? ''}</span>
-                        <span className="race-card__date">
-                          <Moment date={race.date} time={race.time} />
-                        </span>
+                        <RaceDays race={race} />
                       </Link>
                     </li>
                   ))}
@@ -121,5 +122,24 @@ function Calendar({ season }: { season: number }) {
         }}
       </DataState>
     </section>
+  );
+}
+
+/** The weekend from the first session to the race, then the race start when the source has it. */
+function RaceDays({ race }: { race: RaceEvent }) {
+  const at = (s: { date: string | null; time: string | null }) =>
+    s.date && s.time ? `${s.date}T${s.time.endsWith('Z') ? s.time : `${s.time}Z`}` : s.date;
+  const span = weekendSpan(race.sessions.map(at), at(race));
+  return (
+    <>
+      <span className="race-card__date">
+        {span ? <WeekendDates {...span} /> : <Moment date={race.date} time={race.time} />}
+      </span>
+      {span && race.time && (
+        <span className="small muted">
+          Старт · <Moment date={race.date} time={race.time} />
+        </span>
+      )}
+    </>
   );
 }

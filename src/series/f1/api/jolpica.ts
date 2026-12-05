@@ -1,6 +1,7 @@
 // Jolpica-F1 endpoints mapped to the internal model.
 import { ApiError, createClient, type ApiClient, type GetOptions } from '../../../api/client';
 import type { DataMeta, Fetched } from '../../../api/types';
+import { sessionStart } from '../../../lib/format';
 import { lastListedYear } from '../../../lib/yearSeasons';
 import { addCounts, CONSTRUCTORS_CUP_FROM, countOneTwos, winSpan } from '../domain/career';
 import {
@@ -42,6 +43,13 @@ import type {
   TeamCareer,
 } from '../domain/types';
 import { getWikiCalendar } from './wikiCalendar';
+import {
+  getWikiClassification,
+  parseWikiQualifying,
+  parseWikiResults,
+  type KnownPeople,
+  type WikiSession,
+} from './wikiResults';
 
 export const JOLPICA_BASE = 'https://api.jolpi.ca/ergast/f1';
 export const JOLPICA_PROVIDER = 'Jolpica-F1';
@@ -195,7 +203,7 @@ export function createJolpica(api: ApiClient = jolpicaClient) {
     return races.data !== null && round >= races.data;
   }
 
-  return {
+  const client = {
     async getDriver(id: string, opts?: GetOptions): Promise<Fetched<DriverProfile | null>> {
       const res = await api.get(`${idPath('drivers', id)}/`, opts);
       const mr = rec(rec(res.data).MRData);
@@ -425,8 +433,8 @@ export function createJolpica(api: ApiClient = jolpicaClient) {
         season,
         async () => {
           const [circuits, previous] = await Promise.all([
-            this.getCircuits(opts),
-            this.getRaces(season - 1, opts),
+            client.getCircuits(opts),
+            client.getRaces(season - 1, opts),
           ]);
           return { circuits: circuits.data, previous: previous.data };
         },
@@ -445,8 +453,14 @@ export function createJolpica(api: ApiClient = jolpicaClient) {
         (mr) => arr(firstRace(mr).Results),
         opts,
       );
+      const results = mapRaceResults(res.data.items);
+      const wiki = results.length ? null : await provisional(season, round, 'race', parseWikiResults, opts);
+      if (wiki) {
+        const race = (await client.getRaces(season, opts)).data.find((r) => r.round === round) ?? null;
+        return { data: { race, results: wiki.data }, meta: wiki.meta };
+      }
       return {
-        data: { race: mapRace(firstRace(res.data.mr)), results: mapRaceResults(res.data.items) },
+        data: { race: mapRace(firstRace(res.data.mr)), results },
         meta: res.meta,
       };
     },
@@ -458,7 +472,13 @@ export function createJolpica(api: ApiClient = jolpicaClient) {
         (mr) => arr(firstRace(mr).SprintResults),
         opts,
       );
-      return { data: mapRaceResults(res.data.items), meta: res.meta };
+      const rows = mapRaceResults(res.data.items);
+      return (
+        (rows.length ? null : await provisional(season, round, 'sprint', parseWikiResults, opts)) ?? {
+          data: rows,
+          meta: res.meta,
+        }
+      );
     },
 
     async getQualifying(
@@ -472,7 +492,13 @@ export function createJolpica(api: ApiClient = jolpicaClient) {
         (mr) => arr(firstRace(mr).QualifyingResults),
         opts,
       );
-      return { data: mapQualifying(res.data.items), meta: res.meta };
+      const rows = mapQualifying(res.data.items);
+      return (
+        (rows.length ? null : await provisional(season, round, 'qualifying', parseWikiQualifying, opts)) ?? {
+          data: rows,
+          meta: res.meta,
+        }
+      );
     },
 
     async getDriverStandings(season: number, opts?: GetOptions): Promise<Fetched<Standings<DriverStanding>>> {
@@ -552,6 +578,43 @@ export function createJolpica(api: ApiClient = jolpicaClient) {
       };
     },
   };
+
+  /**
+   * A session of the current season that has started but Jolpica has no results for yet: the
+   * classification of the Grand Prix article on Wikipedia (provisional), names matched to the season.
+   */
+  async function provisional<T>(
+    season: number,
+    round: number,
+    session: WikiSession,
+    parse: (html: string, people: KnownPeople) => T[],
+    opts?: GetOptions,
+  ): Promise<Fetched<T[]> | null> {
+    if (season < new Date().getFullYear()) return null;
+    const race = (await client.getRaces(season, opts)).data.find((r) => r.round === round);
+    const kind = session === 'race' ? 'Race' : session === 'sprint' ? 'Sprint' : 'Qualifying';
+    const start = race?.sessions.find((x) => x.kind === kind);
+    const began = start ? sessionStart(start) : null;
+    if (!race || !began || began.getTime() > Date.now()) return null;
+    try {
+      const [html, standings] = await Promise.all([
+        getWikiClassification(season, race.name, session, opts),
+        client.getDriverStandings(season, opts).catch(() => null),
+      ]);
+      const rows = standings?.data.rows ?? [];
+      const people = {
+        drivers: rows.map((r) => r.driver),
+        constructors: rows.flatMap((r) => r.constructors),
+      };
+      const data = parse(html.data, people);
+      return data.length ? { data, meta: html.meta } : null;
+    } catch {
+      // The article is optional here: without it the page says Jolpica has no results yet.
+      return null;
+    }
+  }
+
+  return client;
 }
 
 export const jolpica = createJolpica();

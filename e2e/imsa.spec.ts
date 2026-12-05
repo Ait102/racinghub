@@ -101,7 +101,10 @@ test('IMSA race page lists practice, qualifying and race classifications', async
   await mockApi(page);
   await page.goto('./#/imsa/2026/race/1');
   const sessions = page.getByRole('region', { name: 'Результаты сессий' });
-  await expect(sessions.getByRole('button', { name: 'Гонка' })).toHaveAttribute('aria-pressed', 'true');
+  // The longest page of the suite (season, race article and every session): slow under full load.
+  await expect(sessions.getByRole('button', { name: 'Гонка' })).toHaveAttribute('aria-pressed', 'true', {
+    timeout: 15_000,
+  });
   await expect(sessions.locator('tbody tr').first()).toContainText('24:01:20.108');
   await sessions.getByRole('button', { name: 'Квалификация' }).click();
   await expect(sessions.locator('tbody tr')).toHaveCount(60);

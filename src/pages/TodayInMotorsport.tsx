@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
 
 import { useNow } from '../hooks/useNow';
+import { formatWeekend } from '../lib/format';
 import { daysTo, upcomingRaces, type HubRace } from '../lib/hub';
+import { localDay } from '../lib/raceSchedule';
 import { HUB_LABELS, useHubs } from './hubs';
 
 function when(race: HubRace, now: Date): string {
@@ -12,17 +14,16 @@ function when(race: HubRace, now: Date): string {
   return `через ${days} дн.`;
 }
 
+/** The weekend from its first session to the race ("4–6 декабря"); a one-day event with its start time. */
 function dateLabel(race: HubRace): string {
-  const day = (iso: string) =>
-    new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
-  // Only F1 gives a start time; it is shown in the visitor's time zone.
+  const first = localDay(race.start);
+  const last = localDay(race.end ?? race.start);
+  if (last > first) return formatWeekend(first, last);
   const time =
     race.start.length > 10
       ? `, ${new Date(race.start).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`
       : '';
-  return race.end && race.end !== race.start
-    ? `${day(race.start)} – ${day(race.end)}`
-    : `${day(race.start)}${time}`;
+  return `${formatWeekend(first, first)}${time}`;
 }
 
 /** Start page: the next races of every championship, soonest first. */

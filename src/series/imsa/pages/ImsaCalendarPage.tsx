@@ -3,18 +3,29 @@ import { Link } from 'react-router-dom';
 
 import { DataState } from '../../../components/DataState';
 import { PageHeader } from '../../../components/PageHeader';
-import { ScheduleMoment } from '../../../components/WeekendSchedule';
+import { ScheduleMoment, WeekendDates } from '../../../components/WeekendSchedule';
 import { useNow } from '../../../hooks/useNow';
-import { imsaRaceStart } from '../data/schedule';
+import { weekendSpan } from '../../../lib/raceSchedule';
+import { imsaRaceStart, imsaWeekendSchedule } from '../data/schedule';
 import {
+  enduranceHours,
   IMSA_STATUS_LABELS,
   imsaRaceStatus,
   nextImsaRace,
   raceCountry,
+  type ImsaRace,
   type ImsaStatus,
 } from '../domain/season';
 import { useImsaSeason } from '../hooks/data';
-import { ClassTag, CountryFlag, IMSA_EMPTY, ImsaGuard, ImsaSourceNote, ImsaStatusBadge } from './common';
+import {
+  ClassTag,
+  CountryFlag,
+  EnduranceBadge,
+  IMSA_EMPTY,
+  ImsaGuard,
+  ImsaSourceNote,
+  ImsaStatusBadge,
+} from './common';
 
 const ORDER: ImsaStatus[] = ['completed', 'live', 'upcoming', 'awaiting', 'unknown'];
 
@@ -64,12 +75,13 @@ function Calendar({ season }: { season: string }) {
                   <li key={race.round}>
                     <Link
                       to={`/imsa/${season}/race/${race.round}`}
-                      className={`race-card race-card--${status}${next?.round === race.round ? ' race-card--next' : ''}`}
+                      className={`race-card race-card--${status}${next?.round === race.round ? ' race-card--next' : ''}${enduranceHours(race) ? ' race-card--endurance' : ''}`}
                     >
                       {next?.round === race.round && <span className="race-card__next">Следующая</span>}
                       <span className="race-card__top">
                         <span className="race-card__round">Этап {race.round}</span>
                         <span className="race-card__badges">
+                          {enduranceHours(race) && <EnduranceBadge hours={enduranceHours(race)!} />}
                           <ImsaStatusBadge status={status} />
                         </span>
                       </span>
@@ -78,14 +90,7 @@ function Calendar({ season }: { season: string }) {
                         <CountryFlag country={raceCountry(race.location)} />
                         {race.circuit?.name ?? 'Трасса не указана'}
                       </span>
-                      <span className="race-card__date">
-                        {imsaRaceStart(season, race.round) ? (
-                          <ScheduleMoment start={imsaRaceStart(season, race.round)!} />
-                        ) : (
-                          race.dateText || '—'
-                        )}
-                        {race.length && ` · ${race.length}`}
-                      </span>
+                      <RaceDays season={season} race={race} />
                       <span className="imsa-class-list">
                         {race.winners.length
                           ? race.winners.map((w) => <ClassTag key={w.cls} cls={w.cls} />)
@@ -101,5 +106,30 @@ function Calendar({ season }: { season: string }) {
         }}
       </DataState>
     </section>
+  );
+}
+
+/** The weekend from the first session to the race, then the race start when the results record it. */
+function RaceDays({ season, race }: { season: string; race: ImsaRace }) {
+  const start = imsaRaceStart(season, race.round);
+  const sessions = imsaWeekendSchedule(season, race.round)?.sessions ?? [];
+  // A race over two days (Daytona) ends on the source's last day; otherwise on the race start.
+  const multiDay = !!race.end && !!race.start && race.end > race.start;
+  const days = weekendSpan(
+    [...sessions.map((s) => s.start), race.start],
+    multiDay ? race.end : (start ?? race.start),
+  );
+  return (
+    <>
+      <span className="race-card__date">
+        {days ? <WeekendDates {...days} /> : race.dateText || '—'}
+        {race.length && ` · ${race.length}`}
+      </span>
+      {start && (
+        <span className="small muted">
+          Старт · <ScheduleMoment start={start} />
+        </span>
+      )}
+    </>
   );
 }

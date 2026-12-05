@@ -1,5 +1,15 @@
+import { formatWeekend } from '../lib/format';
 import type { WeekendScheduleData } from '../lib/raceSchedule';
 import { Moment } from './ui';
+
+/** Days of a race weekend, from the first session to the race ("4–6 декабря"). */
+export function WeekendDates({ first, last }: { first: string; last: string }) {
+  return (
+    <time dateTime={first} title="От первой сессии до гонки">
+      {formatWeekend(first, last)}
+    </time>
+  );
+}
 
 export function ScheduleMoment({ start }: { start: string }) {
   if (start.length === 10) return <Moment date={start} time={null} />;

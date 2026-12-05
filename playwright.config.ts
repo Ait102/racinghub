@@ -19,6 +19,8 @@ export default defineConfig({
     // Types are checked by `npm run build`/`tsc` on their own; here only the bundle is needed.
     command: 'npx vite build && npx vite preview --port 4173 --strictPort',
     url: 'http://localhost:4173/',
+    // Retries keep their logic but pause 50 ms instead of seconds (src/api/client.ts).
+    env: { VITE_RETRY_BASE_MS: '50' },
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

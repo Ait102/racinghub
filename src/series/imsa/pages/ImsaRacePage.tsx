@@ -9,9 +9,17 @@ import { WeekendSchedule } from '../../../components/WeekendSchedule';
 import { useNow } from '../../../hooks/useNow';
 import { imsaWeekendSchedule } from '../data/schedule';
 import { loadImsaSessions } from '../data/sessions';
-import { imsaRaceStatus, raceCountry, type ImsaRace } from '../domain/season';
+import { enduranceHours, imsaRaceStatus, raceCountry, type ImsaRace } from '../domain/season';
 import { useImsaRace, useImsaSeason } from '../hooks/data';
-import { ClassTag, CountryFlag, ImsaGuard, ImsaName, ImsaSourceNote, ImsaStatusBadge } from './common';
+import {
+  ClassTag,
+  CountryFlag,
+  EnduranceBadge,
+  ImsaGuard,
+  ImsaName,
+  ImsaSourceNote,
+  ImsaStatusBadge,
+} from './common';
 
 export function ImsaRacePage() {
   return <ImsaGuard>{(season) => <Race season={season} />}</ImsaGuard>;
@@ -41,6 +49,12 @@ function Race({ season }: { season: string }) {
                 <p className="lead">
                   <CountryFlag country={raceCountry(race.location)} /> {race.location || ''} ·{' '}
                   {race.dateText || 'Дата не указана'} <ImsaStatusBadge status={imsaRaceStatus(race, now)} />
+                  {enduranceHours(race) && (
+                    <>
+                      {' '}
+                      <EnduranceBadge hours={enduranceHours(race)!} />
+                    </>
+                  )}
                 </p>
               </PageHeader>
               {imsaWeekendSchedule(season, race.round) && (

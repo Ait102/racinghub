@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 
 import { DataState } from '../../../components/DataState';
 import { PageHeader } from '../../../components/PageHeader';
-import { ScheduleMoment } from '../../../components/WeekendSchedule';
+import { ScheduleMoment, WeekendDates } from '../../../components/WeekendSchedule';
 import { useNow } from '../../../hooks/useNow';
+import { weekendSpan } from '../../../lib/raceSchedule';
 import { ClassBadge, NameFlag, WecStatusBadge, WikiFlagImg, WikiSourceNote } from '../components/bits';
 import { wecWeekendSchedule } from '../data/schedule';
 import { seasonLabel } from '../data/seasons';
@@ -32,11 +33,16 @@ function Calendar({ season }: { season: string }) {
         emptyText="У источника нет календаря этого сезона."
       >
         {(data) => {
-          const withStatus = data.rounds.map((r) => ({
-            r,
-            status: roundStatus(r, now),
-            start: wecWeekendSchedule(r.start).sessions.find((session) => session.kind === 'race')?.start,
-          }));
+          const withStatus = data.rounds.map((r) => {
+            const sessions = wecWeekendSchedule(r.start).sessions;
+            return {
+              r,
+              status: roundStatus(r, now),
+              start: sessions.find((session) => session.kind === 'race')?.start,
+              // From the first session to the end of the race (Le Mans ends the next day).
+              days: weekendSpan([...sessions.map((s) => s.start), r.start], r.end ?? r.start),
+            };
+          });
           const next = nextRound(data.rounds, now);
           const statuses = (['completed', 'live', 'upcoming', 'awaiting'] as WecStatus[]).filter((s) =>
             withStatus.some((x) => x.status === s),
@@ -61,7 +67,7 @@ function Calendar({ season }: { season: string }) {
                 ))}
               </div>
               <ol className="race-grid">
-                {shown.map(({ r, status, start }) => (
+                {shown.map(({ r, status, start, days }) => (
                   <li key={r.round} className="wec-calendar-item">
                     <Link
                       to={`/wec/${season}/race/${r.round}`}
@@ -82,7 +88,9 @@ function Calendar({ season }: { season: string }) {
                         {r.location ?? 'Место не указано'}
                       </span>
                       <span className="race-card__circuit muted">{r.circuit?.name ?? ''}</span>
-                      <span className="race-card__date">{r.dateText || '—'}</span>
+                      <span className="race-card__date">
+                        {days ? <WeekendDates {...days} /> : r.dateText || '—'}
+                      </span>
                       {start && (
                         <span className="small muted">
                           Старт · <ScheduleMoment start={start} />

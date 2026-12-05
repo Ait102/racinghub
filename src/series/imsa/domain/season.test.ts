@@ -8,6 +8,7 @@ import y2026 from '../__fixtures__/season-2026.html?raw';
 import { parseImsaRace } from './race';
 import {
   classCode,
+  enduranceHours,
   imsaRaceStatus,
   nextImsaRace,
   parseImsaDates,
@@ -127,5 +128,15 @@ describe('helpers', () => {
     expect(imsaRaceStatus(race, new Date(2026, 0, 25))).toBe('live');
     expect(imsaRaceStatus(race, new Date(2026, 0, 27))).toBe('awaiting');
     expect(nextImsaRace(s2026.races, new Date(2026, 10, 18))).toBeNull();
+  });
+});
+
+describe('enduranceHours', () => {
+  it('marks the rounds of six hours and more, as the source gives the length', () => {
+    expect(
+      ['24 hours', '12 hours', '6 hours', '10 hours', '2 hours, 40 minutes', '100 minutes', ''].map(
+        (length) => enduranceHours({ length }),
+      ),
+    ).toEqual([24, 12, 6, 10, null, null, null]);
   });
 });

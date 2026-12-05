@@ -122,3 +122,21 @@ export function durationSeconds(d: string | null): number | null {
   if (!m) return null;
   return (m[1] ? Number(m[1]) * 60 : 0) + Number(m[2]);
 }
+
+/** "4–6 декабря", "28 февраля – 2 марта" or "6 декабря" for a weekend of YYYY-MM-DD days. */
+export function formatWeekend(first: string, last: string): string {
+  const parts = (iso: string) => {
+    const d = sessionStart({ date: iso, time: null });
+    if (!d) return null;
+    const day = d.getUTCDate();
+    const month = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', timeZone: 'UTC' })
+      .format(d)
+      .replace(/^\d+\s*/, '');
+    return { day, month, ym: iso.slice(0, 7) };
+  };
+  const a = parts(first);
+  const b = parts(last);
+  if (!a || !b) return last;
+  if (first === last) return `${b.day} ${b.month}`;
+  return a.ym === b.ym ? `${a.day}–${b.day} ${b.month}` : `${a.day} ${a.month} – ${b.day} ${b.month}`;
+}

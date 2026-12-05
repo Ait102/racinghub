@@ -1,10 +1,11 @@
 // IMSA for the site-wide search and "today in motorsport": the current season on Wikipedia
 // (and, from October, the next season's races).
 import { carNote, circuitEntries, standingEntries, type HubRace, type SeriesHub } from '../../lib/hub';
+import { firstStart } from '../../lib/raceSchedule';
 import { validArticle } from '../../lib/wikiArticle';
 import { lastListedYear } from '../../lib/yearSeasons';
 import { imsaWikipedia } from './api/wikipedia';
-import { imsaRaceStart } from './data/schedule';
+import { imsaRaceStart, imsaWeekendSchedule } from './data/schedule';
 import { imsa } from './data/seasons';
 import type { ImsaStanding } from './domain/season';
 
@@ -79,8 +80,11 @@ function hubRaces(data: SeasonData, season: string): HubRace[] {
           {
             name: race.name,
             place: race.circuit?.name ?? null,
-            start: imsaRaceStart(season, race.round) ?? race.start,
-            end: race.end ?? undefined,
+            start:
+              firstStart(imsaWeekendSchedule(season, race.round)?.sessions.map((s) => s.start) ?? []) ??
+              imsaRaceStart(season, race.round) ??
+              race.start,
+            end: race.end ?? race.start,
             to: `/imsa/${season}/race/${race.round}`,
             done: race.winners.length > 0,
           },

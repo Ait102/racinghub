@@ -17,9 +17,9 @@ export interface HubEntry {
 export interface HubRace {
   name: string;
   place: string | null;
-  /** ISO date (YYYY-MM-DD) or date-time with zone, as precise as the source. */
+  /** Start of the weekend (its first session, else the race): ISO date or date-time with zone. */
   start: string;
-  /** Last day of a multi-day race, if different. */
+  /** Day of the race (the last one of a multi-day race), if different from the start. */
   end?: string;
   to: string;
   /** The source has published a result. */

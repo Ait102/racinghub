@@ -131,7 +131,7 @@ test('WEC season switch keeps the page and reads older eras', async ({ page }) =
   await page.getByLabel('Сезон').selectOption('2019-20');
   await page.getByRole('link', { name: 'Календарь' }).click();
   await expect(page.locator('.race-card')).toHaveCount(8);
-  await expect(page.locator('.race-card[data-round="5"]')).toContainText('23 February 2020');
+  await expect(page.locator('.race-card[data-round="5"]')).toContainText('23 февраля');
 });
 
 test('WEC shows an error when Wikipedia is down and recovers on retry', async ({ page }) => {

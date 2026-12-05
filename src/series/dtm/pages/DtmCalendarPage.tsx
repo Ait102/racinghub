@@ -3,10 +3,17 @@ import { Link } from 'react-router-dom';
 
 import { DataState } from '../../../components/DataState';
 import { PageHeader } from '../../../components/PageHeader';
-import { ScheduleMoment } from '../../../components/WeekendSchedule';
+import { ScheduleMoment, WeekendDates } from '../../../components/WeekendSchedule';
 import { useNow } from '../../../hooks/useNow';
-import { dtmRaceStart } from '../data/schedule';
-import { DTM_STATUS_LABELS, dtmRaceStatus, nextDtmRace, type DtmStatus } from '../domain/season';
+import { weekendSpan } from '../../../lib/raceSchedule';
+import { dtmRaceStart, dtmWeekendSchedule } from '../data/schedule';
+import {
+  DTM_STATUS_LABELS,
+  dtmRaceStatus,
+  nextDtmRace,
+  type DtmRace,
+  type DtmStatus,
+} from '../domain/season';
 import { useDtmSeason } from '../hooks/data';
 import {
   CountryFlag,
@@ -80,13 +87,7 @@ function Calendar({ season }: { season: string }) {
                         <CountryFlag country={race.circuit?.flag?.country} />
                         {race.circuit?.flag?.country ?? ''}
                       </span>
-                      <span className="race-card__date">
-                        {dtmRaceStart(season, race) ? (
-                          <ScheduleMoment start={dtmRaceStart(season, race)!} />
-                        ) : (
-                          race.dateText || '—'
-                        )}
-                      </span>
+                      <RaceDays season={season} race={race} />
                       {race.note && <span className="muted small">{race.note}</span>}
                       {race.winner && (
                         <span className="race-card__winner">
@@ -103,5 +104,25 @@ function Calendar({ season }: { season: string }) {
         }}
       </DataState>
     </section>
+  );
+}
+
+/** The event from its first session to this race, then the race start from the official timetable. */
+function RaceDays({ season, race }: { season: string; race: DtmRace }) {
+  const start = dtmRaceStart(season, race);
+  const sessions = dtmWeekendSchedule(season, race.round)?.sessions ?? [];
+  const days = weekendSpan(
+    sessions.map((s) => s.start),
+    start ?? race.date,
+  );
+  return (
+    <>
+      <span className="race-card__date">{days ? <WeekendDates {...days} /> : race.dateText || '—'}</span>
+      {start && (
+        <span className="small muted">
+          Старт · <ScheduleMoment start={start} />
+        </span>
+      )}
+    </>
   );
 }

@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 
 import { DataState } from '../../../components/DataState';
 import { PageHeader } from '../../../components/PageHeader';
-import { ScheduleMoment } from '../../../components/WeekendSchedule';
+import { ScheduleMoment, WeekendDates } from '../../../components/WeekendSchedule';
 import { useNow } from '../../../hooks/useNow';
+import { weekendSpan } from '../../../lib/raceSchedule';
 import { FeStatusBadge, NameFlag, WikiFlagImg, WikiSourceNote } from '../components/bits';
 import { feWeekendSchedule, isFeSprintWeekend } from '../data/schedule';
 import { seasonLabel } from '../data/seasons';
@@ -33,12 +34,19 @@ function Calendar({ season }: { season: string }) {
         }
       >
         {(data) => {
-          const rounds = data.rounds.map((r) => ({
-            r,
-            status: roundStatus(r, now),
-            start: feWeekendSchedule(season, r).sessions.find((session) => session.kind === 'race')?.start,
-            sprintWeekend: isFeSprintWeekend(season, r),
-          }));
+          const rounds = data.rounds.map((r) => {
+            const sessions = feWeekendSchedule(season, r).sessions;
+            return {
+              r,
+              status: roundStatus(r, now),
+              start: sessions.find((session) => session.kind === 'race')?.start,
+              days: weekendSpan(
+                sessions.map((s) => s.start),
+                r.start,
+              ),
+              sprintWeekend: isFeSprintWeekend(season, r),
+            };
+          });
           const next = nextRound(data.rounds, now);
           const statuses = (['completed', 'live', 'upcoming', 'awaiting', 'unknown'] as FeStatus[]).filter(
             (status) => rounds.some((r) => r.status === status),
@@ -63,7 +71,7 @@ function Calendar({ season }: { season: string }) {
                 ))}
               </div>
               <ol className="race-grid">
-                {shown.map(({ r, status, start, sprintWeekend }) => (
+                {shown.map(({ r, status, start, days, sprintWeekend }) => (
                   <li key={r.round} className="fe-calendar-item">
                     <Link
                       to={`/fe/${season}/race/${r.round}`}
@@ -84,8 +92,13 @@ function Calendar({ season }: { season: string }) {
                         {r.circuit?.name ?? r.country?.country ?? 'Трасса не указана'}
                       </span>
                       <span className="race-card__date">
-                        {start && start.length > 10 ? <ScheduleMoment start={start} /> : r.dateText || '—'}
+                        {days ? <WeekendDates {...days} /> : r.dateText || '—'}
                       </span>
+                      {start && start.length > 10 && (
+                        <span className="small muted">
+                          Старт · <ScheduleMoment start={start} />
+                        </span>
+                      )}
                       {r.raceNumber !== null && (
                         <span className="fe-double-badge">Сдвоенный этап · гонка {r.raceNumber}</span>
                       )}

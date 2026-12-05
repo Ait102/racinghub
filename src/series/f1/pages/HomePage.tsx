@@ -23,6 +23,13 @@ function Home({ season }: { season: number }) {
 
   const lastRound = ds.status === 'success' ? ds.data.round : null;
   const total = races.status === 'success' ? races.data.length : null;
+  // A race already run but not yet in Jolpica's standings is the latest one: its results come
+  // from the Grand Prix article meanwhile (provisional).
+  const awaiting =
+    races.status === 'success'
+      ? (races.data.filter((r) => raceStatus(r, now, lastRound) === 'awaiting').at(-1)?.round ?? null)
+      : null;
+  const shownRound = Math.max(lastRound ?? 0, awaiting ?? 0) || null;
 
   return (
     <section className="page">
@@ -68,10 +75,10 @@ function Home({ season }: { season: number }) {
             <Loading rows={3} />
           ) : ds.status === 'error' ? (
             <ErrorBox error={ds.error} onRetry={ds.reload} />
-          ) : lastRound === null ? (
+          ) : shownRound === null ? (
             <p className="muted">В этом сезоне пока нет завершённых этапов.</p>
           ) : (
-            <LastRace season={season} round={lastRound} />
+            <LastRace season={season} round={shownRound} />
           )}
         </article>
 
@@ -230,7 +237,10 @@ function LastRace({ season, round }: { season: number; round: number }) {
       ) : (
         <ol className="podium">
           {podium.map((r) => (
-            <li key={r.driver.id} className={`podium__item podium__item--${r.position}`}>
+            <li
+              key={r.driver.id || r.driver.familyName}
+              className={`podium__item podium__item--${r.position}`}
+            >
               <span className="podium__pos">{r.position}</span>
               <DriverCell driver={r.driver} team={r.constructor} />
               <span className="podium__team muted">{r.constructor?.name ?? '—'}</span>

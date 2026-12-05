@@ -396,7 +396,9 @@ test('start page lists the next races of every series; the header search finds n
   // Fixed test date 10 March 2026. The IMSA and DTM fixtures are finished seasons: no races of theirs.
   await expect(today.getByRole('link')).toHaveCount(3);
   await expect(today.getByRole('link').first()).toContainText('Chinese Grand Prix');
-  await expect(today.getByRole('link').first()).toContainText('через 5 дн.');
+  // The weekend starts before the race: the card shows its days and counts down to the first session.
+  await expect(today.getByRole('link').first()).toContainText('14–15 марта');
+  await expect(today.getByRole('link').first()).toContainText('через 4 дн.');
   await expect(today.locator('.today__race--wec')).toContainText('6 Hours of Monza');
   await expect(today.locator('.today__race--imsa')).toHaveCount(0);
 

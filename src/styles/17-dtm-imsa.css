@@ -336,3 +336,18 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Endurance rounds of IMSA (6 hours and longer), marked like Le Mans in WEC. */
+.race-card--endurance {
+  border-color: rgba(224, 123, 0, 0.55);
+}
+.endurance-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #1a1206;
+  background: #f5b942;
+  white-space: nowrap;
+}

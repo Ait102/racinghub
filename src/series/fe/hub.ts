@@ -1,8 +1,10 @@
 // Formula E for the site-wide search and "today in motorsport". The newest season gives the races;
 // before its first race it has no standings yet, so names come from the season before.
 import { circuitEntries, standingEntries, type SeriesHub } from '../../lib/hub';
+import { firstStart } from '../../lib/raceSchedule';
 import { validArticle } from '../../lib/wikiArticle';
 import { wikipedia } from './api/wikipedia';
+import { feWeekendSchedule } from './data/schedule';
 import { feSeasons, seasonLabel } from './data/seasons';
 
 export async function loadHub(now = new Date()): Promise<SeriesHub> {
@@ -36,8 +38,8 @@ export async function loadHub(now = new Date()): Promise<SeriesHub> {
             {
               name: round.name,
               place: round.circuit?.name ?? round.country?.country ?? null,
-              start: round.start,
-              end: round.end ?? undefined,
+              start: firstStart(feWeekendSchedule(newest, round).sessions.map((s) => s.start)) ?? round.start,
+              end: round.end ?? round.start,
               to: `/fe/${newest}/race/${round.round}`,
               done: !!round.winner,
             },

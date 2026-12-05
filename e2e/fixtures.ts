@@ -564,7 +564,7 @@ async function mockWikimedia(page: Page, wecFail: () => boolean, localFlags: boo
         decodeURIComponent(new URL(route.request().url()).pathname),
       )?.[1];
       const code = file && !/\d{4}/.test(file) ? flags[normalizeFlag(file)] : undefined;
-      if (!code) return route.continue();
+      if (!code) return route.fallback();
       return route.fulfill({
         contentType: 'image/svg+xml',
         body: readFileSync(
@@ -595,6 +595,12 @@ export async function mockApi(
 ): Promise<string[]> {
   const calls: string[] = [];
   await page.clock.setFixedTime(NOW);
+  // Registered first, so every fixture below takes precedence: a request no fixture serves never
+  // reaches the internet. Screenshots (localFlags) still load the site's web fonts.
+  const fonts = /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\//;
+  await page.route(/^https?:\/\/(?!localhost[:/]|127\.0\.0\.1[:/])/, (route) =>
+    opts.localFlags && fonts.test(route.request().url()) ? route.continue() : route.abort('blockedbyclient'),
+  );
   await mockWikimedia(page, opts.wecFail ?? (() => false), opts.localFlags ?? false);
   // Official DTM results: a real, trimmed response (round 1 of 2026); other seasons have none.
   await page.route('https://api.dtm.com/**', (route: Route) => {

@@ -1,10 +1,11 @@
 // DTM for the site-wide search and "today in motorsport": the current season on Wikipedia
 // (and, from October, the next season's races).
 import { carNote, circuitEntries, standingEntries, type HubRace, type SeriesHub } from '../../lib/hub';
+import { firstStart } from '../../lib/raceSchedule';
 import { validArticle } from '../../lib/wikiArticle';
 import { lastListedYear } from '../../lib/yearSeasons';
 import { dtmWikipedia } from './api/wikipedia';
-import { dtmRaceStart } from './data/schedule';
+import { dtmRaceStart, dtmWeekendSchedule } from './data/schedule';
 import { dtm } from './data/seasons';
 
 export async function loadHub(now = new Date()): Promise<SeriesHub> {
@@ -71,7 +72,12 @@ function hubRaces(data: SeasonData, season: string): HubRace[] {
           {
             name: `Этап ${race.round}${race.race ? ` · гонка ${race.race}` : ''}`,
             place: race.circuit?.name ?? null,
-            start: dtmRaceStart(season, race) ?? race.date,
+            // The event from its first session to this race.
+            start:
+              firstStart(dtmWeekendSchedule(season, race.round)?.sessions.map((s) => s.start) ?? []) ??
+              dtmRaceStart(season, race) ??
+              race.date,
+            end: dtmRaceStart(season, race) ?? race.date,
             to: `/dtm/${season}/race/${race.index}`,
             done: !!race.winner || !!race.note,
           },

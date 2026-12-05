@@ -284,3 +284,13 @@ export function raceCountry(location: string): string | null {
   if (STATES.test(location)) return 'United States';
   return null;
 }
+
+/**
+ * Hours of an endurance race (six hours or more, as the source gives the length: "24 hours",
+ * "12 hours", "6 hours"); null for the sprint-length rounds.
+ */
+export function enduranceHours(race: Pick<ImsaRace, 'length'>): number | null {
+  const m = /^(\d+)\s*hours?(?![a-z])/i.exec(race.length.trim());
+  const hours = m ? Number(m[1]) : null;
+  return hours !== null && hours >= 6 ? hours : null;
+}

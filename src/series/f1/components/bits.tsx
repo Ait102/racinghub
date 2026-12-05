@@ -47,7 +47,7 @@ export function DriverCell({
   return (
     <span className="driver">
       <span className="team-bar" style={{ background: teamColor(team) }} aria-hidden="true" />
-      {linkSeason ? (
+      {linkSeason && driver.id ? (
         <Link className="profile-link" to={`/${linkSeason}/driver/${driver.id}`}>
           {name}
         </Link>
@@ -66,7 +66,7 @@ export function TeamCell({ team, season }: { team: Constructor | null; season?: 
   return (
     <span className="team">
       <TeamLogo team={team} />
-      {linkSeason ? (
+      {linkSeason && team.id ? (
         <Link className="profile-link" to={`/${linkSeason}/constructor/${team.id}`}>
           {team.name}
         </Link>

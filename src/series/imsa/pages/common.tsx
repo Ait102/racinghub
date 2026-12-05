@@ -105,6 +105,15 @@ export function ImsaStatusBadge({ status }: { status: ImsaStatus }) {
   return <span className={`badge badge--${status}`}>{IMSA_STATUS_LABELS[status]}</span>;
 }
 
+/** Mark of an endurance round ("24 ч"), like Le Mans in WEC and sprint weekends in F1. */
+export function EnduranceBadge({ hours }: { hours: number }) {
+  return (
+    <span className="endurance-badge" title={`Гонка на выносливость: ${hours} ч`}>
+      {hours} ч
+    </span>
+  );
+}
+
 /** Class code as a small tag, e.g. "GTD Pro". */
 export function ClassTag({ cls }: { cls: string }) {
   // Boxed mark in the class colour, like IMSA's class signs (GTD Pro on two lines).

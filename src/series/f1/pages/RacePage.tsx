@@ -251,7 +251,7 @@ function ResultsTable({ rows, caption }: { rows: RaceResult[]; caption: string }
         <SortableTable
           columns={RESULT_COLUMNS}
           rows={filtered}
-          rowKey={(r) => r.driver.id}
+          rowKey={(r) => r.driver.id || `${r.driver.givenName} ${r.driver.familyName}`}
           caption={caption}
         />
       )}
@@ -324,7 +324,7 @@ function QualifyingTab({ race }: { race: RaceEvent }) {
         <SortableTable
           columns={qualiColumns}
           rows={rows}
-          rowKey={(r) => r.driver.id}
+          rowKey={(r) => r.driver.id || `${r.driver.givenName} ${r.driver.familyName}`}
           caption={`Квалификация: ${race.name}`}
         />
       )}

@@ -6,6 +6,7 @@ import { posClass } from '../../../components/ui';
 import { useNow } from '../../../hooks/useNow';
 import {
   daysUntilImsa,
+  enduranceHours,
   imsaRaceStatus,
   lastImsaRace,
   nextImsaRace,
@@ -17,6 +18,7 @@ import { useImsaSeason } from '../hooks/data';
 import {
   ClassTag,
   CountryFlag,
+  EnduranceBadge,
   IMSA_EMPTY,
   ImsaGuard,
   ImsaName,
@@ -103,7 +105,8 @@ function NextRace({ data, now }: { data: ImsaSeasonData; now: Date }) {
       <div className="hero__inner">
         <div className="hero__main">
           <p className="hero__eyebrow">
-            Следующая гонка · этап {next.round} <ImsaStatusBadge status={status} />
+            Следующая гонка · этап {next.round} <ImsaStatusBadge status={status} />{' '}
+            {enduranceHours(next) && <EnduranceBadge hours={enduranceHours(next)!} />}
           </p>
           <Link className="hero__name" to={`/imsa/${data.id}/race/${next.round}`}>
             {next.name}

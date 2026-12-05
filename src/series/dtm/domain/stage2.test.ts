@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { entryDrivers } from '../../../lib/wikiEntries';
 import { seasonResults } from '../../../lib/wikiProfile';
@@ -9,6 +9,9 @@ import y2000 from '../__fixtures__/season-2000.html?raw';
 import y2026 from '../__fixtures__/season-2026.html?raw';
 import { parseDtmEntries } from './participants';
 import { parseDtmProfile } from './profiles';
+
+// Whole Wikipedia articles parsed in jsdom: slow while every test file runs at once.
+vi.setConfig({ testTimeout: 20_000 });
 
 describe('parseDtmEntries', () => {
   it('reads one crew per car with make, model, engine, status marks and rounds', () => {

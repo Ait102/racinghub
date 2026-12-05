@@ -1,9 +1,11 @@
 // WEC for the site-wide search and "today in motorsport": the current season on Wikipedia
 // (and, from October, the next season's races).
 import { carNote, circuitEntries, standingEntries, type HubRace, type SeriesHub } from '../../lib/hub';
+import { firstStart } from '../../lib/raceSchedule';
 import { validArticle } from '../../lib/wikiArticle';
 import { lastListedYear } from '../../lib/yearSeasons';
 import { wikipedia } from './api/wikipedia';
+import { wecWeekendSchedule } from './data/schedule';
 import { currentWecSeason } from './data/seasons';
 
 export async function loadHub(now = new Date()): Promise<SeriesHub> {
@@ -75,8 +77,8 @@ function hubRaces(data: SeasonData, season: string): HubRace[] {
           {
             name: round.name,
             place: round.circuit?.name ?? round.location,
-            start: round.start,
-            end: round.end ?? undefined,
+            start: firstStart(wecWeekendSchedule(round.start).sessions.map((s) => s.start)) ?? round.start,
+            end: round.end ?? round.start,
             to: `/wec/${season}/race/${round.round}`,
             done: round.winners.length > 0,
           },

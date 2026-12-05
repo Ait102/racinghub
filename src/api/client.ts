@@ -111,7 +111,8 @@ export function createClient(options: ClientOptions) {
   const ttlMs = options.ttlMs ?? 10 * 60 * 1000;
   const minIntervalMs = options.minIntervalMs ?? 300;
   const retries = options.retries ?? 3;
-  const retryBaseMs = options.retryBaseMs ?? 1000;
+  // Browser tests build with a short pause (VITE_RETRY_BASE_MS): same retries, less waiting.
+  const retryBaseMs = options.retryBaseMs ?? (Number(import.meta.env?.VITE_RETRY_BASE_MS) || 1000);
   const maxRetryWaitMs = options.maxRetryWaitMs ?? 20_000;
   const { baseUrl, provider } = options;
   const validate = options.validate ?? validateMrData;

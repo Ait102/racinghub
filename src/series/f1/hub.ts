@@ -1,5 +1,6 @@
 // F1 for the site-wide search and "today in motorsport": the current season from Jolpica.
 import { circuitEntries, type HubRace, type SeriesHub } from '../../lib/hub';
+import { firstStart } from '../../lib/raceSchedule';
 import { lastListedYear } from '../../lib/yearSeasons';
 import { jolpica } from './api/jolpica';
 import { driverName } from './domain/mappers';
@@ -53,7 +54,11 @@ function hubRaces(races: RaceEvent[], done: (round: number) => boolean): HubRace
           {
             name: race.name,
             place: race.circuitName,
-            start: race.time ? `${race.date}T${race.time}` : race.date,
+            // The weekend: from the first session to the race day.
+            start:
+              firstStart(race.sessions.map((s) => (s.date && s.time ? `${s.date}T${s.time}` : s.date))) ??
+              race.date,
+            end: race.date && race.time ? `${race.date}T${race.time}` : (race.date ?? undefined),
             to: `/${race.seasonYear}/race/${race.round}`,
             done: done(race.round),
           },

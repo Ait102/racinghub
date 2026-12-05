@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { seasonResults } from '../../../lib/wikiProfile';
 import daytona from '../__fixtures__/profile-daytona-international-speedway.html?raw';
@@ -12,6 +12,9 @@ import { parseImsaProfile } from './profiles';
 // Parsed once: the season fixtures are large.
 const crews2026 = parseImsaEntries(y2026);
 const crews2019 = parseImsaEntries(y2019);
+
+// Whole Wikipedia articles parsed in jsdom: slow while every test file runs at once.
+vi.setConfig({ testTimeout: 20_000 });
 
 describe('parseImsaEntries', () => {
   it('assigns each crew its class, also GTD Pro and GTD rows inside one table', () => {

@@ -115,7 +115,8 @@ for (const width of [1280, 375]) {
             flags.every((flag) => flag instanceof HTMLImageElement && flag.complete && flag.naturalWidth > 0),
           ),
       ).toBe(true);
-      await page.waitForTimeout(1200);
+      // A moment for layout and text after the last image (animations are off for reduced motion).
+      await page.waitForTimeout(500);
       if (env.CAPTURE_DOCS === '1') {
         const name = DOC_SHOTS[route];
         if (name && (width === 1280 || name === 'wec-home')) {
