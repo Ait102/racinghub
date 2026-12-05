@@ -40,9 +40,10 @@ function Calendar({ season }: { season: string }) {
               r,
               status: roundStatus(r, now),
               start: sessions.find((session) => session.kind === 'race')?.start,
+              // Ends on the race start where the timetable gives it (a day later in some zones).
               days: weekendSpan(
                 sessions.map((s) => s.start),
-                r.start,
+                sessions.find((session) => session.kind === 'race')?.start ?? r.start,
               ),
               sprintWeekend: isFeSprintWeekend(season, r),
             };

@@ -39,7 +39,10 @@ export async function loadHub(now = new Date()): Promise<SeriesHub> {
               name: round.name,
               place: round.circuit?.name ?? round.country?.country ?? null,
               start: firstStart(feWeekendSchedule(newest, round).sessions.map((s) => s.start)) ?? round.start,
-              end: round.end ?? round.start,
+              end:
+                feWeekendSchedule(newest, round).sessions.find((s) => s.kind === 'race')?.start ??
+                round.end ??
+                round.start,
               to: `/fe/${newest}/race/${round.round}`,
               done: !!round.winner,
             },

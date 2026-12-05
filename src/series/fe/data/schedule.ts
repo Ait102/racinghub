@@ -1,5 +1,6 @@
 import { scheduleDay, type WeekendScheduleData, type WeekendSession } from '../../../lib/raceSchedule';
 import type { FeRound } from '../domain/types';
+import { scheduleByRound } from './schedule.generated';
 
 const practice = (number: number) => `Свободная практика ${number}`;
 const qualifying = 'Квалификация';
@@ -197,6 +198,12 @@ export function isFeSprintWeekend(season: string, round: ScheduledRound): boolea
 }
 
 export function feWeekendSchedule(season: string, round: ScheduledRound): WeekendScheduleData {
+  // The official event page's timetable (scripts/fetch-schedules.mjs fe), once Formula E publishes it.
+  // Matched by round and checked by the race day (track-local date), so a calendar renumbered on
+  // either side never borrows another event's timetable.
+  const official = scheduleByRound[season]?.[String(round.round)];
+  const officialRace = official?.sessions.find((s) => s.kind === 'race')?.start?.slice(0, 10);
+  if (official && officialRace && officialRace === round.start) return official;
   if (isFeSprintWeekend(season, round)) {
     return {
       source: gen4Calendar,

@@ -5,6 +5,7 @@ import { CircuitLayoutPanel } from '../../../components/CircuitMap';
 import type { CircuitLayout } from '../../../data/circuits';
 import type { Named } from '../../../lib/wikiStandings';
 import { findFeCircuitLayout } from '../data/circuits';
+import { seasonLabel } from '../data/seasons';
 import type { FeRaceCircuit } from '../domain/race';
 
 export function FeCircuitPanel({
@@ -20,7 +21,8 @@ export function FeCircuitPanel({
   description?: string | null;
   article: string;
 }) {
-  const configuration = findFeCircuitLayout(venue, season);
+  const found = findFeCircuitLayout(venue, season);
+  const configuration = found?.layout ?? null;
   const [loaded, setLoaded] = useState<{
     configuration: typeof configuration;
     shape: CircuitLayout | null;
@@ -44,7 +46,8 @@ export function FeCircuitPanel({
 
   if (!venue && !circuit) return null;
   const shape = loaded?.configuration === configuration ? loaded?.shape : null;
-  const confirmation = configuration?.confirmations[season];
+  const confirmation = found ? configuration?.confirmations[found.season] : undefined;
+  const borrowed = !!found && found.season !== season;
   const details = (
     <>
       <p className="fe-circuit-description">{circuit?.location || venue?.name}</p>
@@ -82,9 +85,15 @@ export function FeCircuitPanel({
   return shape && configuration && confirmation ? (
     <CircuitLayoutPanel shape={shape} name={venue?.name ?? null} className="fe-circuit-panel">
       <p className="fe-circuit-description">{configuration.description}</p>
+      {borrowed && (
+        <p className="note small">
+          Схема сезона {seasonLabel(found.season)}: на сезон {seasonLabel(season)} Formula E её ещё не
+          публиковала, конфигурация может измениться.
+        </p>
+      )}
       <p className="muted small">
         <a href={confirmation} target="_blank" rel="noreferrer">
-          Конфигурация Formula E
+          Конфигурация Formula E{borrowed ? ` ${seasonLabel(found.season)}` : ''}
         </a>
       </p>
     </CircuitLayoutPanel>

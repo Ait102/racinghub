@@ -19,9 +19,11 @@ function dateLabel(race: HubRace): string {
   const first = localDay(race.start);
   const last = localDay(race.end ?? race.start);
   if (last > first) return formatWeekend(first, last);
+  // One day: the race start when the source gives it (not the first session's).
+  const at = race.end ?? race.start;
   const time =
-    race.start.length > 10
-      ? `, ${new Date(race.start).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`
+    at.length > 10
+      ? `, ${new Date(at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`
       : '';
   return `${formatWeekend(first, first)}${time}`;
 }

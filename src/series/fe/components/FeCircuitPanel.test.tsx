@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FeCircuitPanel } from './FeCircuitPanel';
 
@@ -60,5 +60,41 @@ describe('FeCircuitPanel', () => {
       'https://commons.wikimedia.org/wiki/File:Tempelhof_FE_2026.png',
     );
     expect(screen.getByRole('link', { name: 'CC BY-SA 4.0' })).toBeInTheDocument();
+  });
+
+  describe('before Formula E publishes the new season map', () => {
+    const tempelhof = {
+      name: 'Tempelhof Airport Street Circuit',
+      article: 'Tempelhof Airport Street Circuit',
+      flag: null,
+    };
+    afterEach(() => vi.useRealTimers());
+
+    it('shows the layout of the season before, marked as such, for the newest season only', async () => {
+      vi.useFakeTimers({ now: new Date('2026-12-05T12:00:00Z'), toFake: ['Date'] });
+      render(
+        <FeCircuitPanel season="2026-27" venue={tempelhof} circuit={null} article="2027 Berlin ePrix" />,
+      );
+
+      expect(await screen.findByRole('img')).toHaveAccessibleName(/15 поворотов/);
+      expect(
+        screen.getByText(/Схема сезона 2025–26: на сезон 2026–27 Formula E её ещё не/),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Конфигурация Formula E 2025–26' })).toBeInTheDocument();
+    });
+
+    it('does not borrow for a finished season', () => {
+      vi.useFakeTimers({ now: new Date('2026-12-05T12:00:00Z'), toFake: ['Date'] });
+      render(
+        <FeCircuitPanel
+          season="2023-24"
+          venue={{ name: 'São Paulo Street Circuit', article: 'São Paulo Street Circuit', flag: null }}
+          circuit={null}
+          article="2024 São Paulo ePrix"
+        />,
+      );
+      expect(screen.queryByRole('img')).not.toBeInTheDocument();
+      expect(screen.getByText(/Подтверждённой схемы/)).toBeInTheDocument();
+    });
   });
 });

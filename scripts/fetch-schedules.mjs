@@ -3,15 +3,19 @@
 //   IMSA — the session folders of the official results (imsa.results.alkamelcloud.com), named by
 //          the local start time ("202601241340_Race"): known once a session has run.
 //
+//   FE   — the "Schedule" table of every event page on fiaformulae.com (track time; published a
+//          few weeks before the event, so run it again during the season).
+//
 //   node scripts/fetch-schedules.mjs dtm [year]
 //   node scripts/fetch-schedules.mjs imsa [year]
+//   node scripts/fetch-schedules.mjs fe
 // For IMSA it also keeps the official classification of every session (results CSV of the same
 // folders) in src/series/imsa/data/sessions/<year>.ts, loaded only on the race page.
 import { readFile, writeFile } from 'node:fs/promises';
 
 const [series, onlyYear] = process.argv.slice(2);
-if (!['dtm', 'imsa'].includes(series))
-  throw new Error('Usage: node scripts/fetch-schedules.mjs <dtm|imsa> [year]');
+if (!['dtm', 'imsa', 'fe'].includes(series))
+  throw new Error('Usage: node scripts/fetch-schedules.mjs <dtm|imsa|fe> [year]');
 const OUT = new URL(`../src/series/${series}/data/schedule.generated.ts`, import.meta.url);
 const UA = { 'User-Agent': 'RacingHub/0.1 (personal noncommercial project)' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -31,6 +35,7 @@ const LABELS = [
   [/^Qualifying$/i, () => 'Квалификация'],
   [/^Race (\d)$/i, (m) => `Гонка ${m[1]}`],
   [/^Race$/i, () => 'Гонка'],
+  [/^E[ -]?Prix$/i, () => 'Гонка'],
   [/^Warm.?up$/i, () => 'Разминка'],
 ];
 const label = (text) => {
@@ -40,7 +45,7 @@ const label = (text) => {
   }
   return text.trim();
 };
-const kind = (text) => (/^Race\b/i.test(text.trim()) ? 'race' : undefined);
+const kind = (text) => (/^(Race\b|E[ -]?Prix$)/i.test(text.trim()) ? 'race' : undefined);
 
 // --- DTM ---------------------------------------------------------------------------------------
 
@@ -202,6 +207,83 @@ async function imsa(year) {
   return rounds;
 }
 
+// --- Formula E ---------------------------------------------------------------------------------
+
+// Time zone of every venue (event pages give track time).
+const FE_ZONES = [
+  [/Mexico/i, 'America/Mexico_City'],
+  [/Austin|COTA/i, 'America/Chicago'],
+  [/Miami/i, 'America/New_York'],
+  [/S[aã]o Paulo/i, 'America/Sao_Paulo'],
+  [/Sanya|Shanghai/i, 'Asia/Shanghai'],
+  [/Jeddah|Diriyah/i, 'Asia/Riyadh'],
+  [/Monaco/i, 'Europe/Monaco'],
+  [/Berlin/i, 'Europe/Berlin'],
+  [/Great Britain|Brands Hatch|London/i, 'Europe/London'],
+  [/Netherlands|Zandvoort/i, 'Europe/Amsterdam'],
+  [/Madrid|Jarama/i, 'Europe/Madrid'],
+  [/Tokyo/i, 'Asia/Tokyo'],
+];
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const plain = (html) =>
+  html
+    .replace(/<[^>]+>/g, ' | ')
+    .replace(/&amp;/g, '&')
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/\s+/g, ' ')
+    .replace(/( \| )+/g, ' | ')
+    .replace(/^[ |]+|[ |]+$/g, '');
+
+/** Season of the official calendar ("2027 Season" → "2026-27") and its rounds with a timetable. */
+async function fe() {
+  const base = 'https://www.fiaformulae.com';
+  const cal = await get(`${base}/en/calendar`);
+  const end = Number(/(\d{4}) Season/.exec(plain(cal))?.[1]);
+  if (!end) throw new Error('fiaformulae.com calendar: no season');
+  const season = `${end - 1}-${String(end).slice(2)}`;
+  // Event pages of the rounds ("Event Overview"); other links are tickets, sign-ups or TV.
+  const pages = new Map();
+  for (const card of cal.match(/<article[\s\S]*?<\/article>/g) ?? []) {
+    const href = [...card.matchAll(/href="([^"]+)"/g)]
+      .map((m) => m[1].replace(/^https:\/\/www\.fiaformulae\.com/, ''))
+      .find((h) => /^\/en\/[a-z-]+$/.test(h) && !/ways-to-watch/.test(h));
+    if (href) pages.set(href, plain(card));
+  }
+  const rounds = {};
+  for (const [href, card] of pages) {
+    const zone = FE_ZONES.find(([re]) => re.test(card))?.[1];
+    if (!zone) {
+      console.log(`fe: no time zone for "${card.slice(0, 60)}", skipped`);
+      continue;
+    }
+    const page = await get(base + href);
+    for (const table of page.match(/<table[\s\S]*?<\/table>/g) ?? []) {
+      // "Round 1, 16 January 2027", then rows: session | "Fri 15 Jan" | "16:15 – 17:00".
+      const head = /Round (\d+), \d{1,2} ([A-Za-z]+) (\d{4})/.exec(plain(table));
+      if (!head) continue;
+      const raceMonth = MONTHS.indexOf(head[2].slice(0, 3).toLowerCase());
+      const sessions = [];
+      for (const row of table.match(/<tr[\s\S]*?<\/tr>/g) ?? []) {
+        const [name, day, time] = (row.match(/<t[hd][\s\S]*?<\/t[hd]>/g) ?? []).map(plain);
+        const d = /(\d{1,2}) ([A-Za-z]{3})/.exec(day ?? '');
+        const t = /(\d{1,2}):(\d{2})/.exec(time ?? '');
+        if (!name || !d || !t) continue;
+        const month = MONTHS.indexOf(d[2].toLowerCase());
+        // A session in December before a January race belongs to the year before.
+        const year = Number(head[3]) - (month > raceMonth + 6 ? 1 : 0);
+        const local = `${year}-${String(month + 1).padStart(2, '0')}-${d[1].padStart(2, '0')} ${t[1].padStart(2, '0')}:${t[2]}`;
+        sessions.push({
+          label: label(name),
+          start: withOffset(local, zone),
+          ...(kind(name) ? { kind: 'race' } : {}),
+        });
+      }
+      if (sessions.length) rounds[head[1]] = { source: base + href, sessions };
+    }
+  }
+  return { season, rounds };
+}
+
 // --- output ------------------------------------------------------------------------------------
 
 const MARK = '// DATA';
@@ -218,15 +300,22 @@ const years = onlyYear
   : series === 'dtm'
     ? [String(now), String(now + 1)]
     : [String(now - 1), String(now)];
-for (const year of years) {
-  const rounds = series === 'dtm' ? await dtm(year) : await imsa(year);
-  console.log(`${series} ${year}: ${Object.keys(rounds).length} rounds with sessions`);
-  if (Object.keys(rounds).length) all[year] = rounds;
+if (series === 'fe') {
+  // The official calendar shows the current season only; earlier seasons stay as they were.
+  const { season, rounds } = await fe();
+  console.log(`fe ${season}: ${Object.keys(rounds).length} rounds with sessions`);
+  if (Object.keys(rounds).length) all[season] = rounds;
+} else {
+  for (const year of years) {
+    const rounds = series === 'dtm' ? await dtm(year) : await imsa(year);
+    console.log(`${series} ${year}: ${Object.keys(rounds).length} rounds with sessions`);
+    if (Object.keys(rounds).length) all[year] = rounds;
+  }
 }
 const sorted = Object.fromEntries(Object.entries(all).sort(([a], [b]) => b.localeCompare(a)));
 await writeFile(
   OUT,
-  `// Generated by scripts/fetch-schedules.mjs (${series === 'dtm' ? 'api.dtm.com timetables' : 'IMSA official results, session folders'}).\n` +
+  `// Generated by scripts/fetch-schedules.mjs (${{ dtm: 'api.dtm.com timetables', imsa: 'IMSA official results, session folders', fe: 'fiaformulae.com event schedules, track time' }[series]}).\n` +
     `import type { WeekendScheduleData } from '../../../lib/raceSchedule';\n\n` +
     `${MARK}\nexport const scheduleByRound: Record<string, Record<string, WeekendScheduleData>> = ${JSON.stringify(sorted, null, 1)};\n`,
 );

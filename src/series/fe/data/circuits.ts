@@ -1,5 +1,6 @@
 import { loadCircuitLayouts, type CircuitLayout } from '../../../data/circuits';
 import type { Named } from '../../../lib/wikiStandings';
+import { feSeasons } from './seasons';
 
 interface FeCircuitLayout {
   venues: string[];
@@ -77,12 +78,28 @@ const LAYOUTS: FeCircuitLayout[] = [
   },
 ];
 
-export function findFeCircuitLayout(venue: Named | null, season: string): FeCircuitLayout | null {
+/** The season before ("2026-27" → "2025-26"). */
+const previousSeason = (season: string) => {
+  const start = Number(season.slice(0, 4)) - 1;
+  return `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
+};
+
+/**
+ * Layout Formula E confirmed for the venue this season. Until it publishes the new season's map
+ * (often only in race week), the one confirmed the season before, marked as such (`season`).
+ */
+export function findFeCircuitLayout(
+  venue: Named | null,
+  season: string,
+): { layout: FeCircuitLayout; season: string } | null {
   const name = (venue?.article ?? venue?.name)?.replace(/_/g, ' ').trim().toLowerCase();
-  return (
-    LAYOUTS.find(
-      (layout) =>
-        Object.hasOwn(layout.confirmations, season) && layout.venues.some((v) => v.toLowerCase() === name),
-    ) ?? null
-  );
+  const atVenue = LAYOUTS.filter((layout) => layout.venues.some((v) => v.toLowerCase() === name));
+  // Only the newest season borrows: a finished season without a confirmed map may have raced on
+  // another layout.
+  const ids = season === feSeasons()[0] ? [season, previousSeason(season)] : [season];
+  for (const id of ids) {
+    const layout = atVenue.find((l) => Object.hasOwn(l.confirmations, id));
+    if (layout) return { layout, season: id };
+  }
+  return null;
 }
