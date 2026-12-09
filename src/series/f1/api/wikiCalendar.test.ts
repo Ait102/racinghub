@@ -1,8 +1,11 @@
 import type { Circuit, RaceEvent } from '../domain/types';
 import { parseWikiCalendar } from './wikiCalendar';
 
-// Shape of the "Calendar" table of the 2027 season article: flag link first, then the circuit.
-const html = `<table class="wikitable">
+// Shape of the "Calendar" section of the 2027 season article: the sprint weekends in prose, then the
+// table with the flag link first in the circuit cell.
+const html = `<p>The <a href="/wiki/Japanese_Grand_Prix" title="Japanese Grand Prix">Japanese</a> and
+<a href="/wiki/Qatar_Grand_Prix" title="Qatar Grand Prix">Qatar</a> Grands Prix will feature the sprint format.</p>
+<table class="wikitable">
 <tr><th>Round</th><th>Grand Prix</th><th>Circuit</th><th>Race date</th></tr>
 <tr><td>1</td><td><a href="/wiki/Bahrain_Grand_Prix" title="Bahrain Grand Prix">Bahrain Grand Prix</a></td>
 <td><span class="flagicon"><a href="/wiki/Bahrain" title="Bahrain"><img alt="Bahrain" src="//upload.wikimedia.org/x.svg"></a></span> <a href="/wiki/Bahrain_International_Circuit" title="Bahrain International Circuit">Bahrain International Circuit</a>, Sakhir</td><td>14 March</td></tr>
@@ -40,6 +43,8 @@ describe('parseWikiCalendar', () => {
     ]);
     expect(races[2].locality).toBe('Portimão');
     expect(races[0]).toMatchObject({ time: null, url: null, hasSprint: false });
+    // Sprint weekends come from the prose above the table.
+    expect(races.map((r) => r.hasSprint)).toEqual([false, true, false]);
     expect(races[0].sessions).toEqual([{ kind: 'Race', label: 'Гонка', date: '2027-03-14', time: null }]);
   });
 

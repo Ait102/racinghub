@@ -4,7 +4,9 @@ import { Link } from 'react-router-dom';
 import { DataState } from '../../../components/DataState';
 import { PageHeader } from '../../../components/PageHeader';
 import { leaderShare, posClass } from '../../../components/ui';
+import { EventDates } from '../../../components/WeekendSchedule';
 import { useNow } from '../../../hooks/useNow';
+import { dtmRaceDays } from '../data/schedule';
 import {
   daysUntilDtm,
   dtmRaceStatus,
@@ -112,7 +114,9 @@ function NextRace({ data, now }: { data: DtmSeasonData; now: Date }) {
             <CountryFlag country={next.circuit?.flag?.country} />
             {next.circuit?.flag?.country ?? ''}
           </p>
-          <p className="hero__date">Дата: {next.dateText || '—'}</p>
+          <p className="hero__date">
+            Даты: <EventDates days={dtmRaceDays(data.id, next)} text={next.dateText} empty="—" />
+          </p>
           <div className="dtm-home-actions">
             <Link className="btn btn--ghost btn--small" to={`/dtm/${data.id}/calendar`}>
               Весь календарь

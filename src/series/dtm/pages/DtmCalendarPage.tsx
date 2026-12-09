@@ -5,8 +5,7 @@ import { DataState } from '../../../components/DataState';
 import { PageHeader } from '../../../components/PageHeader';
 import { ScheduleMoment, WeekendDates } from '../../../components/WeekendSchedule';
 import { useNow } from '../../../hooks/useNow';
-import { weekendSpan } from '../../../lib/raceSchedule';
-import { dtmRaceStart, dtmWeekendSchedule } from '../data/schedule';
+import { dtmRaceDays, dtmRaceStart } from '../data/schedule';
 import {
   DTM_STATUS_LABELS,
   dtmRaceStatus,
@@ -110,11 +109,7 @@ function Calendar({ season }: { season: string }) {
 /** The event from its first session to this race, then the race start from the official timetable. */
 function RaceDays({ season, race }: { season: string; race: DtmRace }) {
   const start = dtmRaceStart(season, race);
-  const sessions = dtmWeekendSchedule(season, race.round)?.sessions ?? [];
-  const days = weekendSpan(
-    sessions.map((s) => s.start),
-    start ?? race.date,
-  );
+  const days = dtmRaceDays(season, race);
   return (
     <>
       <span className="race-card__date">{days ? <WeekendDates {...days} /> : race.dateText || '—'}</span>

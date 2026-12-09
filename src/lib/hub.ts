@@ -72,6 +72,8 @@ export function searchHub(
 }
 
 const dayOf = (iso: string) => iso.slice(0, 10);
+const localDate = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** Races not finished yet, soonest first: today's (or running) ones, then the next ones. */
 export function upcomingRaces(
@@ -79,7 +81,7 @@ export function upcomingRaces(
   now: Date,
   perSeries = 2,
 ): Array<HubRace & { hub: SeriesHub }> {
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const today = localDate(now);
   return hubs
     .flatMap((hub) =>
       hub.races
@@ -89,6 +91,14 @@ export function upcomingRaces(
         .map((race) => ({ ...race, hub })),
     )
     .sort((a, b) => dayOf(a.start).localeCompare(dayOf(b.start)) || a.start.localeCompare(b.start));
+}
+
+/** Weekends of the current week (Monday to Sunday, local time) that are not over yet. */
+export function weekRaces(hubs: SeriesHub[], now: Date): Array<HubRace & { hub: SeriesHub }> {
+  const sunday = localDate(
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() + ((7 - now.getDay()) % 7)),
+  );
+  return upcomingRaces(hubs, now, Infinity).filter((race) => dayOf(race.start) <= sunday);
 }
 
 /** Whole days from today to the race day (0 = today), in local time. */

@@ -57,7 +57,7 @@ describe('parseWikiResults', () => {
       ['1', 'antonelli', 'mercedes', 57, '1:23:58.209', 'Finished', 2, 25],
       ['11', 'bearman', 'haas', 56, null, '+1 lap', 11, 0],
       // A driver the season does not know yet: shown by name, no profile id.
-      ['R', '', 'haas', 34, null, 'Battery', 19, 0],
+      ['DNF', '', 'haas', 34, null, 'Battery', 19, 0],
     ]);
     expect(rows[2].driver).toMatchObject({ givenName: 'Jan van', familyName: 'Neu', number: '99' });
     expect(rows[2].position).toBeNull();

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 
 import { useNow } from '../hooks/useNow';
 import { formatWeekend } from '../lib/format';
-import { daysTo, upcomingRaces, type HubRace } from '../lib/hub';
+import { daysTo, upcomingRaces, weekRaces, type HubRace, type SeriesHub } from '../lib/hub';
 import { localDay } from '../lib/raceSchedule';
 import { HUB_LABELS, useHubs } from './hubs';
 
@@ -28,38 +28,48 @@ function dateLabel(race: HubRace): string {
   return `${formatWeekend(first, first)}${time}`;
 }
 
-/** Start page: the next races of every championship, soonest first. */
-export function TodayInMotorsport() {
+function RaceList({ races, now }: { races: Array<HubRace & { hub: SeriesHub }>; now: Date }) {
+  return (
+    <ol className="today__list">
+      {races.map((race) => (
+        <li key={`${race.hub.series}-${race.to}`}>
+          <Link to={race.to} className={`today__race today__race--${race.hub.series}`}>
+            <span className="today__series">{race.hub.label}</span>
+            <span className="today__name">{race.name}</span>
+            <span className="today__place muted small">{race.place ?? ''}</span>
+            <span className="today__date small">{dateLabel(race)}</span>
+            <span className={`today__when${daysTo(race, now) <= 0 ? ' is-now' : ''}`}>{when(race, now)}</span>
+          </Link>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Start page: the race weekends of this week in every championship; the next ones when there are none. */
+export function ThisWeek() {
   const hubs = useHubs();
   const now = useNow(60_000);
-  const races = hubs ? upcomingRaces(hubs.hubs, now) : [];
+  const week = hubs ? weekRaces(hubs.hubs, now) : [];
+  const next = hubs && week.length === 0 ? upcomingRaces(hubs.hubs, now, 1) : [];
   return (
     <section className="today" aria-labelledby="today-title">
       <h2 className="section-title" id="today-title">
-        Сегодня в автоспорте
+        На этой неделе
       </h2>
       {!hubs ? (
         <p className="muted" role="status">
           Собираем календари чемпионатов…
         </p>
-      ) : races.length === 0 ? (
-        <p className="muted">У источников нет предстоящих гонок текущих сезонов.</p>
+      ) : week.length > 0 ? (
+        <RaceList races={week} now={now} />
+      ) : next.length > 0 ? (
+        <>
+          <p className="muted">На этой неделе гонок нет. Ближайшие этапы:</p>
+          <RaceList races={next} now={now} />
+        </>
       ) : (
-        <ol className="today__list">
-          {races.map((race) => (
-            <li key={`${race.hub.series}-${race.to}`}>
-              <Link to={race.to} className={`today__race today__race--${race.hub.series}`}>
-                <span className="today__series">{race.hub.label}</span>
-                <span className="today__name">{race.name}</span>
-                <span className="today__place muted small">{race.place ?? ''}</span>
-                <span className="today__date small">{dateLabel(race)}</span>
-                <span className={`today__when${daysTo(race, now) <= 0 ? ' is-now' : ''}`}>
-                  {when(race, now)}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ol>
+        <p className="muted">У источников нет предстоящих гонок текущих сезонов.</p>
       )}
       {hubs && hubs.failed.length > 0 && (
         <p className="muted small">
@@ -67,8 +77,8 @@ export function TodayInMotorsport() {
         </p>
       )}
       <p className="muted small">
-        Даты — по календарям источников (Jolpica-F1, Википедия, официальные расписания); время старта — где
-        источник его публикует.
+        Неделя — с понедельника по воскресенье по вашему времени. Даты — по календарям источников (Jolpica-F1,
+        Википедия, официальные расписания); время старта — где источник его публикует.
       </p>
     </section>
   );

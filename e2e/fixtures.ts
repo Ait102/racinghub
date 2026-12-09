@@ -237,6 +237,8 @@ function respond(path: string): object | null {
     return mr(stops.length, { RaceTable: { Races: [{ season: m[1], round: m[2], PitStops: stops }] } });
   }
   if ((m = path.match(/^\/drivers\/(\w+)\/results\/$/))) return mr(170, {});
+  if ((m = path.match(/^\/(\d{4})\/drivers\/(\w+)\/(qualifying\/1|fastest\/1\/results)\/$/)))
+    return mr(m[2] === 'russell' ? 1 : 0, {});
   if ((m = path.match(/^\/(\d{4})\/drivers\/(\w+)\/results\/$/))) {
     const own = results.filter((x) => x.Driver.driverId === m![2]);
     return mr(own.length, { RaceTable: { Races: own.length ? [{ ...r1, Results: own }] : [] } });

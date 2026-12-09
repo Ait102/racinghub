@@ -4,9 +4,9 @@ import { DataState } from '../../../components/DataState';
 import { PageHeader } from '../../../components/PageHeader';
 import { SeriesCircuitMap } from '../../../components/SeriesCircuitMap';
 import { SessionResults } from '../../../components/SessionResults';
-import { WeekendSchedule } from '../../../components/WeekendSchedule';
+import { EventDates, WeekendSchedule } from '../../../components/WeekendSchedule';
 import { useNow } from '../../../hooks/useNow';
-import { dtmWeekendSchedule } from '../data/schedule';
+import { dtmRaceDays, dtmWeekendSchedule } from '../data/schedule';
 import { dtmRaceStatus, raceResults, type DtmRace } from '../domain/season';
 import { useDtmSeason, useDtmSessions } from '../hooks/data';
 import {
@@ -50,7 +50,8 @@ function Race({ season }: { season: string }) {
               >
                 <p className="lead">
                   <CountryFlag country={race.circuit?.flag?.country} /> {race.circuit?.flag?.country ?? ''} ·{' '}
-                  {race.dateText || 'Дата не указана'} <DtmStatusBadge status={dtmRaceStatus(race, now)} />
+                  <EventDates days={dtmRaceDays(season, race)} text={race.dateText} empty="Дата не указана" />{' '}
+                  <DtmStatusBadge status={dtmRaceStatus(race, now)} />
                 </p>
               </PageHeader>
               {race.note && <p className="notice">{race.note}</p>}

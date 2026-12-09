@@ -4,11 +4,12 @@ import { Link } from 'react-router-dom';
 import { DataState } from '../../../components/DataState';
 import { PageHeader } from '../../../components/PageHeader';
 import { leaderShare, Moment, posClass } from '../../../components/ui';
+import { EventDates } from '../../../components/WeekendSchedule';
 import { useNow } from '../../../hooks/useNow';
 import { countdownParts, formatPoints } from '../../../lib/format';
 import type { StandingTable } from '../../../lib/wikiStandings';
 import { FeStatusBadge, NameFlag, WikiFlagImg, WikiSourceNote } from '../components/bits';
-import { feWeekendSchedule } from '../data/schedule';
+import { feRaceDays, feWeekendSchedule } from '../data/schedule';
 import { seasonLabel } from '../data/seasons';
 import { daysUntil, lastCompleted, nextRound, roundStatus } from '../domain/status';
 import type { FeRound, FeSeasonData } from '../domain/types';
@@ -118,11 +119,13 @@ function NextRace({ data, now }: { data: FeSeasonData; now: Date }) {
             {next.circuit?.name ?? next.country?.country ?? 'Трасса не указана'}
           </p>
           <p className="hero__date">
-            Гонка:{' '}
-            {start && start.length > 10 ? (
-              <Moment date={start.slice(0, 10)} time={new Date(start).toISOString().slice(11, 19) + 'Z'} />
-            ) : (
-              next.dateText || '—'
+            Даты: <EventDates days={feRaceDays(data.id, next)} text={next.dateText} empty="—" />
+            {start && start.length > 10 && (
+              <>
+                {' '}
+                · гонка{' '}
+                <Moment date={start.slice(0, 10)} time={new Date(start).toISOString().slice(11, 19) + 'Z'} />
+              </>
             )}
           </p>
           {next.raceNumber !== null && (

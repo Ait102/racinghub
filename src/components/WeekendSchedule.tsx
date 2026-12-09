@@ -11,6 +11,19 @@ export function WeekendDates({ first, last }: { first: string; last: string }) {
   );
 }
 
+/** Weekend days when they are known, otherwise the date as the source writes it. */
+export function EventDates({
+  days,
+  text,
+  empty,
+}: {
+  days: { first: string; last: string } | null;
+  text: string;
+  empty: string;
+}) {
+  return days ? <WeekendDates {...days} /> : <>{text || empty}</>;
+}
+
 export function ScheduleMoment({ start }: { start: string }) {
   if (start.length === 10) return <Moment date={start} time={null} />;
   const utc = new Date(start).toISOString();

@@ -6,12 +6,12 @@ import { DataState, ErrorBox, Loading, MetaLine } from '../../../components/Data
 import { PageHeader } from '../../../components/PageHeader';
 import { SessionResults, type SessionData } from '../../../components/SessionResults';
 import { SortableTable, type Column } from '../../../components/SortableTable';
-import { WeekendSchedule } from '../../../components/WeekendSchedule';
+import { EventDates, WeekendSchedule } from '../../../components/WeekendSchedule';
 import { useNow } from '../../../hooks/useNow';
 import { validArticle } from '../../../lib/wikiArticle';
 import { FeStatusBadge, NameFlag, WikiFlagImg, WikiSourceNote } from '../components/bits';
 import { FeCircuitPanel } from '../components/FeCircuitPanel';
-import { feWeekendSchedule } from '../data/schedule';
+import { feRaceDays, feWeekendSchedule } from '../data/schedule';
 import { seasonLabel } from '../data/seasons';
 import { loadFePractice } from '../data/sessions';
 import type { FeQualifyingTable, FeRaceEntry } from '../domain/race';
@@ -55,7 +55,8 @@ function RaceView({ season }: { season: string }) {
           {r.circuit?.name || 'Трасса не указана'}
         </p>
         <p className="lead">
-          {r.dateText || 'Даты не указаны'} <FeStatusBadge status={status} />
+          <EventDates days={feRaceDays(season, r)} text={r.dateText} empty="Даты не указаны" />{' '}
+          <FeStatusBadge status={status} />
         </p>
         {r.raceNumber !== null && <p className="muted">Сдвоенный этап · гонка {r.raceNumber}</p>}
         <p className="fe-race-links">

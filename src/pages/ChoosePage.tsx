@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 
-import { TodayInMotorsport } from './TodayInMotorsport';
+import { ThisWeek } from './ThisWeek';
 
 /** Site start page: pick the championship to look at. */
 export function ChoosePage() {
@@ -17,7 +17,7 @@ export function ChoosePage() {
         <p className="lead">Календарь, результаты и зачёты автоспорта. Выберите чемпионат.</p>
       </header>
 
-      <TodayInMotorsport />
+      <ThisWeek />
 
       <div className="choose__grid">
         <Link to="/f1" className="series-card series-card--f1">

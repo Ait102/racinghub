@@ -1,4 +1,5 @@
-import { scheduleDay, type WeekendScheduleData } from '../../../lib/raceSchedule';
+import { scheduleDay, weekendSpan, type WeekendScheduleData } from '../../../lib/raceSchedule';
+import type { WecRound } from '../domain/types';
 
 const fp1 = 'Свободная практика 1';
 const fp2 = 'Свободная практика 2';
@@ -168,4 +169,10 @@ export function wecWeekendSchedule(start: string | null): WeekendScheduleData {
       source: 'https://www.fiawec.com/en/page/saisons-wec',
     }
   );
+}
+
+/** Days of the event, from the first session to the end of the race (Le Mans ends the next day). */
+export function wecRaceDays(r: Pick<WecRound, 'start' | 'end'>) {
+  const sessions = wecWeekendSchedule(r.start).sessions;
+  return weekendSpan([...sessions.map((s) => s.start), r.start], r.end ?? r.start);
 }

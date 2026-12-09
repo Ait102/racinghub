@@ -5,9 +5,8 @@ import { DataState } from '../../../components/DataState';
 import { PageHeader } from '../../../components/PageHeader';
 import { ScheduleMoment, WeekendDates } from '../../../components/WeekendSchedule';
 import { useNow } from '../../../hooks/useNow';
-import { weekendSpan } from '../../../lib/raceSchedule';
 import { ClassBadge, NameFlag, WecStatusBadge, WikiFlagImg, WikiSourceNote } from '../components/bits';
-import { wecWeekendSchedule } from '../data/schedule';
+import { wecRaceDays, wecWeekendSchedule } from '../data/schedule';
 import { seasonLabel } from '../data/seasons';
 import { isLeMans, nextRound, roundStatus, WEC_STATUS_LABELS, type WecStatus } from '../domain/status';
 import { useWecSeason } from '../hooks/data';
@@ -39,8 +38,7 @@ function Calendar({ season }: { season: string }) {
               r,
               status: roundStatus(r, now),
               start: sessions.find((session) => session.kind === 'race')?.start,
-              // From the first session to the end of the race (Le Mans ends the next day).
-              days: weekendSpan([...sessions.map((s) => s.start), r.start], r.end ?? r.start),
+              days: wecRaceDays(r),
             };
           });
           const next = nextRound(data.rounds, now);

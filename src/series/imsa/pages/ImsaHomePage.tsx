@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import { DataState } from '../../../components/DataState';
 import { PageHeader } from '../../../components/PageHeader';
 import { posClass } from '../../../components/ui';
+import { EventDates } from '../../../components/WeekendSchedule';
 import { useNow } from '../../../hooks/useNow';
+import { imsaRaceDays } from '../data/schedule';
 import {
   daysUntilImsa,
   enduranceHours,
@@ -116,8 +118,8 @@ function NextRace({ data, now }: { data: ImsaSeasonData; now: Date }) {
             {next.circuit?.name ?? 'Трасса не указана'}
           </p>
           <p className="hero__date">
-            Дата: {next.dateText || '—'} · {next.length || 'длительность не указана'} · классы:{' '}
-            {next.classes || '—'}
+            Даты: <EventDates days={imsaRaceDays(data.id, next)} text={next.dateText} empty="—" /> ·{' '}
+            {next.length || 'длительность не указана'} · классы: {next.classes || '—'}
           </p>
           <div className="imsa-home-actions">
             <Link className="btn btn--ghost btn--small" to={`/imsa/${data.id}/calendar`}>

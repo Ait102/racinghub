@@ -5,9 +5,9 @@ import { DataState } from '../../../components/DataState';
 import { PageHeader } from '../../../components/PageHeader';
 import { SeriesCircuitMap } from '../../../components/SeriesCircuitMap';
 import { SessionResults, type SessionData } from '../../../components/SessionResults';
-import { WeekendSchedule } from '../../../components/WeekendSchedule';
+import { EventDates, WeekendSchedule } from '../../../components/WeekendSchedule';
 import { useNow } from '../../../hooks/useNow';
-import { imsaWeekendSchedule } from '../data/schedule';
+import { imsaRaceDays, imsaWeekendSchedule } from '../data/schedule';
 import { loadImsaSessions } from '../data/sessions';
 import { enduranceHours, imsaRaceStatus, raceCountry, type ImsaRace } from '../domain/season';
 import { useImsaRace, useImsaSeason } from '../hooks/data';
@@ -48,7 +48,12 @@ function Race({ season }: { season: string }) {
               <PageHeader eyebrow={`IMSA ${season} · этап ${race.round}`} title={race.name}>
                 <p className="lead">
                   <CountryFlag country={raceCountry(race.location)} /> {race.location || ''} ·{' '}
-                  {race.dateText || 'Дата не указана'} <ImsaStatusBadge status={imsaRaceStatus(race, now)} />
+                  <EventDates
+                    days={imsaRaceDays(season, race)}
+                    text={race.dateText}
+                    empty="Дата не указана"
+                  />{' '}
+                  <ImsaStatusBadge status={imsaRaceStatus(race, now)} />
                   {enduranceHours(race) && (
                     <>
                       {' '}

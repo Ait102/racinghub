@@ -59,6 +59,10 @@ export function useDriverSeasonResults(season: number, id: string) {
   );
 }
 
+export function useDriverSeasonCounts(season: number, id: string) {
+  return useResource(`dcnt:${season}:${id}`, (force) => jolpica.getDriverSeasonCounts(season, id, { force }));
+}
+
 export function useDriverCareer(id: string) {
   return useResource(`dcar:${id}`, (force) => jolpica.getDriverCareer(id, { force }));
 }

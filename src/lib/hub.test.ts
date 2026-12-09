@@ -8,6 +8,7 @@ import {
   searchHub,
   standingEntries,
   upcomingRaces,
+  weekRaces,
   type SeriesHub,
 } from './hub';
 import type { StandingTable } from './wikiStandings';
@@ -87,6 +88,17 @@ describe('upcomingRaces', () => {
     const now = new Date(2026, 10, 18);
     expect(upcomingRaces([f1, wec], now).map((r) => r.name)).toEqual(['Bahrain', 'Las Vegas', 'Qatar']);
     expect(daysTo(wec.races[0], now)).toBe(-1);
+  });
+});
+
+describe('weekRaces', () => {
+  it('keeps the unfinished weekends from today to Sunday', () => {
+    // Wednesday 18 November: the week ends on Sunday 22nd, so Qatar (29th) is next week.
+    expect(weekRaces([f1, wec], new Date(2026, 10, 18)).map((r) => r.name)).toEqual(['Bahrain', 'Las Vegas']);
+    // On Sunday the week is that one day.
+    expect(weekRaces([f1], new Date(2026, 10, 29)).map((r) => r.name)).toEqual(['Qatar']);
+    // Monday starts the next week: Abu Dhabi on Sunday 6 December.
+    expect(weekRaces([f1], new Date(2026, 10, 30)).map((r) => r.name)).toEqual(['Abu Dhabi']);
   });
 });
 

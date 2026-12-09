@@ -224,6 +224,23 @@ export function createJolpica(api: ApiClient = jolpicaClient) {
       return { data: mergeRacesByRound(res.data.items), meta: res.meta };
     },
 
+    /** Poles and fastest laps of one season: only the counts of the source's lists. */
+    async getDriverSeasonCounts(
+      season: number,
+      id: string,
+      opts?: GetOptions,
+    ): Promise<Fetched<{ poles: number | null; fastestLaps: number | null }>> {
+      const base = `${seasonPath(season)}${idPath('drivers', id)}`;
+      const [poles, fastest] = await Promise.all([
+        count(api, `${base}/qualifying/1/`, opts),
+        count(api, `${base}/fastest/1/results/`, opts),
+      ]);
+      return {
+        data: { poles: poles.data, fastestLaps: fastest.data },
+        meta: mergeMeta([poles.meta, fastest.meta]),
+      };
+    },
+
     async getDriverCareer(id: string, getOpts?: GetOptions): Promise<Fetched<CareerCounts>> {
       const base = idPath('drivers', id);
       const opts = { maxAgeMs: CAREER_MAX_AGE_MS, ...getOpts };

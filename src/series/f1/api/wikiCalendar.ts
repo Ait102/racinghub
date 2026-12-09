@@ -1,6 +1,6 @@
 // F1 calendar of a season Jolpica does not list yet (the next year): the "Calendar" table of the
-// English Wikipedia season article. Only what the table gives — round, Grand Prix, circuit and race
-// day, no session times. Circuits get their Jolpica id by the Wikipedia article Jolpica links to,
+// English Wikipedia season article. Only what the article gives — round, Grand Prix, circuit, race
+// day and the sprint weekends named above the table, no session times. Circuits get their Jolpica id by the Wikipedia article Jolpica links to,
 // else by the same Grand Prix the season before; otherwise the circuit has no page here.
 import type { GetOptions } from '../../../api/client';
 import type { Fetched } from '../../../api/types';
@@ -54,7 +54,17 @@ export function parseWikiCalendar(
     }),
   );
   const byId = new Map(circuits.map((c) => [c.id, c]));
-  const table = wikiTables(parseHtml(html)).find(
+  const doc = parseHtml(html);
+  // Sprint weekends are named in the prose above the table: "The Bahrain, … Grands Prix will
+  // feature the sprint format." Each name links the Grand Prix article.
+  const sprints = new Set(
+    [...doc.querySelectorAll('p')]
+      .filter((p) => /sprint/i.test(p.textContent ?? ''))
+      .flatMap((p) =>
+        [...p.querySelectorAll('a[title]')].map((a) => titleKey(a.getAttribute('title') ?? '')),
+      ),
+  );
+  const table = wikiTables(doc).find(
     (t) => columnIndex(t, /^round$/i) >= 0 && columnIndex(t, /grand prix/i) >= 0,
   );
   if (!table) return [];
@@ -66,7 +76,8 @@ export function parseWikiCalendar(
   };
   return table.rows.flatMap((row) => {
     const round = Number(row[col.round]?.text);
-    const name = row[col.name]?.links[0]?.text || row[col.name]?.text || '';
+    const nameLink = row[col.name]?.links[0];
+    const name = nameLink?.text || row[col.name]?.text || '';
     const date = isoDay(row[col.date]?.text ?? '', year);
     if (!Number.isInteger(round) || round < 1 || !name || !date) return [];
     const cell = row[col.circuit];
@@ -90,7 +101,7 @@ export function parseWikiCalendar(
         date,
         time: null,
         sessions: [{ kind: 'Race' as const, label: 'Гонка', date, time: null }],
-        hasSprint: false,
+        hasSprint: sprints.has(titleKey(nameLink?.title ?? name)),
       },
     ];
   });

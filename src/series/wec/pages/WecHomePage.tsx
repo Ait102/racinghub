@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { DataState } from '../../../components/DataState';
 import { PageHeader } from '../../../components/PageHeader';
 import { leaderShare, posClass } from '../../../components/ui';
+import { EventDates } from '../../../components/WeekendSchedule';
 import { useNow } from '../../../hooks/useNow';
 import {
   ClassBadge,
@@ -14,6 +15,7 @@ import {
   WikiFlagImg,
   WikiSourceNote,
 } from '../components/bits';
+import { wecRaceDays } from '../data/schedule';
 import { seasonLabel } from '../data/seasons';
 import { daysUntil, lastCompleted, nextRound, roundStatus } from '../domain/status';
 import type { StandingTable, WecRound, WecSeasonData } from '../domain/types';
@@ -125,7 +127,9 @@ function NextRace({ data, now }: { data: WecSeasonData; now: Date }) {
             <WikiFlagImg flag={next.country} />
             {place(next)}
           </p>
-          <p className="hero__date">Даты: {next.dateText || '—'}</p>
+          <p className="hero__date">
+            Даты: <EventDates days={wecRaceDays(next)} text={next.dateText} empty="—" />
+          </p>
           <div className="wec-home-actions">
             <Link className="btn btn--small" to={`/wec/${data.id}/race/${next.round}`}>
               Открыть этап →

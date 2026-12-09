@@ -5,6 +5,9 @@ import type { RaceWin, RaceWithResults, SeasonStanding } from './types';
 /** Qualifying results in the source start in 1994: earlier poles are not counted. */
 export const QUALIFYING_DATA_FROM = 1994;
 
+/** Fastest laps in the source start in 2004. */
+export const FASTEST_LAP_DATA_FROM = 2004;
+
 /** The constructors' championship has existed since 1958. */
 export const CONSTRUCTORS_CUP_FROM = 1958;
 

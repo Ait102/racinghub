@@ -119,7 +119,7 @@ describe('mapRaceResults', () => {
     expect(b.constructor).toBeNull();
     expect(b.time).toBeNull();
     expect(b.grid).toBeNull();
-    expect(b.positionText).toBe('R');
+    expect(b.positionText).toBe('DNF');
   });
 
   it('skips rows without a driver and handles empty arrays', () => {

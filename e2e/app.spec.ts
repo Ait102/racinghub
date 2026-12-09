@@ -387,20 +387,20 @@ test('IMSA and DTM open from championship cards', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Такого сезона IMSA нет');
 });
 
-test('start page lists the next races of every series; the header search finds names in all of them', async ({
+test('start page lists the race weekends of this week; the header search finds names in all of them', async ({
   page,
 }) => {
   await mockApi(page);
   await page.goto('./#/');
-  const today = page.getByRole('region', { name: 'Сегодня в автоспорте' });
-  // Fixed test date 10 March 2026. The IMSA and DTM fixtures are finished seasons: no races of theirs.
-  await expect(today.getByRole('link')).toHaveCount(3);
-  await expect(today.getByRole('link').first()).toContainText('Chinese Grand Prix');
+  const week = page.getByRole('region', { name: 'На этой неделе' });
+  // Fixed test date Tuesday 10 March 2026: the week runs to Sunday 15 March. Only the Chinese GP
+  // falls in it; the WEC round later in spring and the finished IMSA and DTM seasons do not.
+  await expect(week.getByRole('link')).toHaveCount(1);
+  await expect(week.getByRole('link').first()).toContainText('Chinese Grand Prix');
   // The weekend starts before the race: the card shows its days and counts down to the first session.
-  await expect(today.getByRole('link').first()).toContainText('14–15 марта');
-  await expect(today.getByRole('link').first()).toContainText('через 4 дн.');
-  await expect(today.locator('.today__race--wec')).toContainText('6 Hours of Monza');
-  await expect(today.locator('.today__race--imsa')).toHaveCount(0);
+  await expect(week.getByRole('link').first()).toContainText('14–15 марта');
+  await expect(week.getByRole('link').first()).toContainText('через 4 дн.');
+  await expect(week.locator('.today__race--wec')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Поиск' }).click();
   const search = page.getByRole('combobox', { name: 'Пилот, команда, марка или трасса любого чемпионата' });

@@ -27,6 +27,21 @@ export function arr(v: unknown): unknown[] {
   return Array.isArray(v) ? v : [];
 }
 
+/** Jolpica letter codes of an unclassified finish, as the usual abbreviations. */
+const POSITION_CODES: Record<string, string> = {
+  R: 'DNF',
+  D: 'DSQ',
+  E: 'EX',
+  W: 'DNS',
+  F: 'DNQ',
+  N: 'NC',
+};
+
+/** Finishing place as shown: the number, or DNF / DSQ / DNS / DNQ / NC / EX for the letter codes. */
+export function positionLabel(text: string | null): string | null {
+  return text === null ? null : (POSITION_CODES[text] ?? text);
+}
+
 function str(v: unknown): string | null {
   if (typeof v === 'string') {
     const t = v.trim();
@@ -150,7 +165,7 @@ export function mapRaceResults(items: unknown[]): RaceResult[] {
     out.push({
       number: str(r.number),
       position: num(r.position),
-      positionText: str(r.positionText),
+      positionText: positionLabel(str(r.positionText)),
       driver,
       constructor: mapConstructor(r.Constructor),
       grid: num(r.grid),
@@ -189,7 +204,7 @@ export function mapDriverStandings(items: unknown[]): DriverStanding[] {
     if (!driver) continue;
     out.push({
       position: num(r.position),
-      positionText: str(r.positionText),
+      positionText: positionLabel(str(r.positionText)),
       driver,
       constructors: arr(r.Constructors)
         .map(mapConstructor)
@@ -209,7 +224,7 @@ export function mapConstructorStandings(items: unknown[]): ConstructorStanding[]
     if (!constructor) continue;
     out.push({
       position: num(r.position),
-      positionText: str(r.positionText),
+      positionText: positionLabel(str(r.positionText)),
       constructor,
       points: num(r.points),
       wins: num(r.wins),

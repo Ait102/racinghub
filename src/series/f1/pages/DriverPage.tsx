@@ -9,13 +9,20 @@ import { useNow } from '../../../hooks/useNow';
 import { formatDate, formatPoints } from '../../../lib/format';
 import { TeamCell } from '../components/bits';
 import { SeasonHistory } from '../components/SeasonHistory';
-import { polesIncomplete, QUALIFYING_DATA_FROM, seasonSpan, titleYears } from '../domain/career';
+import {
+  FASTEST_LAP_DATA_FROM,
+  polesIncomplete,
+  QUALIFYING_DATA_FROM,
+  seasonSpan,
+  titleYears,
+} from '../domain/career';
 import { ageAt, driverName } from '../domain/mappers';
 import type { RaceWithResults } from '../domain/types';
 import {
   useDriver,
   useDriverCareer,
   useDriverHistory,
+  useDriverSeasonCounts,
   useDriverSeasonResults,
   useDriverStandings,
 } from '../hooks/data';
@@ -43,6 +50,8 @@ function DriverBody({ season, id }: { season: number; id: string }) {
   const ds = useDriverStandings(season);
   const career = useDriverCareer(id);
   const history = useDriverHistory(id, career.status === 'success' ? career.data.seasons : null);
+  const races = useDriverSeasonResults(season, id);
+  const counts = useDriverSeasonCounts(season, id);
   const now = useNow(60_000);
 
   if (profile.status === 'loading') return <Loading rows={5} />;
@@ -52,6 +61,12 @@ function DriverBody({ season, id }: { season: number; id: string }) {
 
   const standing = ds.status === 'success' ? (ds.data.rows.find((r) => r.driver.id === id) ?? null) : null;
   const age = ageAt(d.dateOfBirth, now);
+  const podiums =
+    races.status === 'success'
+      ? races.data.filter((r) => (r.results[0]?.position ?? Infinity) <= 3).length
+      : '…';
+  const counted = (key: 'poles' | 'fastestLaps', from: number) =>
+    season < from ? '—' : counts.status === 'success' ? (counts.data[key] ?? '—') : '…';
   const titles = history.status === 'success' ? titleYears(history.data.rows) : null;
 
   return (
@@ -99,10 +114,13 @@ function DriverBody({ season, id }: { season: number; id: string }) {
             <ErrorBox error={ds.error} onRetry={ds.reload} />
           ) : standing ? (
             <>
-              <div className="stats">
+              <div className="stats stats--grid">
                 <Stat label="Позиция" value={standing.positionText ?? standing.position} />
                 <Stat label="Очки" value={formatPoints(standing.points)} />
                 <Stat label="Победы" value={standing.wins} />
+                <Stat label="Подиумы" value={podiums} />
+                <Stat label="Поулы" value={counted('poles', QUALIFYING_DATA_FROM)} />
+                <Stat label="Быстрые круги" value={counted('fastestLaps', FASTEST_LAP_DATA_FROM)} />
               </div>
               {standing.constructors.length > 0 && (
                 <p className="muted small">
@@ -186,6 +204,7 @@ function SeasonResults({ season, id }: { season: number; id: string }) {
       key: 'round',
       header: 'Этап',
       align: 'center',
+      optional: true,
       render: (r) => r.race.round,
       sortValue: (r) => r.race.round,
     },
@@ -203,7 +222,6 @@ function SeasonResults({ season, id }: { season: number; id: string }) {
     {
       key: 'grid',
       header: 'Старт',
-      optional: true,
       align: 'right',
       render: (r) => (r.results[0]?.grid === 0 ? 'пит-лейн' : (r.results[0]?.grid ?? '—')),
       sortValue: (r) => r.results[0]?.grid ?? null,

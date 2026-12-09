@@ -1,4 +1,9 @@
-import { scheduleDay, type WeekendScheduleData, type WeekendSession } from '../../../lib/raceSchedule';
+import {
+  scheduleDay,
+  weekendSpan,
+  type WeekendScheduleData,
+  type WeekendSession,
+} from '../../../lib/raceSchedule';
 import type { FeRound } from '../domain/types';
 import { scheduleByRound } from './schedule.generated';
 
@@ -234,5 +239,14 @@ export function feWeekendSchedule(season: string, round: ScheduledRound): Weeken
       sessions: [],
       source: calendar,
     }
+  );
+}
+
+/** Days of the event, ending on the race start where the timetable gives it (a day later in some zones). */
+export function feRaceDays(season: string, round: ScheduledRound) {
+  const sessions = feWeekendSchedule(season, round).sessions;
+  return weekendSpan(
+    sessions.map((s) => s.start),
+    sessions.find((s) => s.kind === 'race')?.start ?? round.start,
   );
 }

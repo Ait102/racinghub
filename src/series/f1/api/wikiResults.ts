@@ -91,14 +91,15 @@ function classificationTable(html: string) {
   );
 }
 
+/** Unclassified finishes, spelled as the Jolpica mapper shows them. */
 const POS_CODES: Record<string, string> = {
-  RET: 'R',
-  DNF: 'R',
-  DSQ: 'D',
-  DNS: 'W',
-  NC: 'N',
-  EX: 'E',
-  DNQ: 'F',
+  RET: 'DNF',
+  DNF: 'DNF',
+  DSQ: 'DSQ',
+  DNS: 'DNS',
+  NC: 'NC',
+  EX: 'EX',
+  DNQ: 'DNQ',
 };
 
 /** Race or sprint classification, in the shape of Jolpica results. */

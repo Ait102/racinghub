@@ -5,8 +5,7 @@ import { DataState } from '../../../components/DataState';
 import { PageHeader } from '../../../components/PageHeader';
 import { ScheduleMoment, WeekendDates } from '../../../components/WeekendSchedule';
 import { useNow } from '../../../hooks/useNow';
-import { weekendSpan } from '../../../lib/raceSchedule';
-import { imsaRaceStart, imsaWeekendSchedule } from '../data/schedule';
+import { imsaRaceDays, imsaRaceStart } from '../data/schedule';
 import {
   enduranceHours,
   IMSA_STATUS_LABELS,
@@ -112,13 +111,7 @@ function Calendar({ season }: { season: string }) {
 /** The weekend from the first session to the race, then the race start when the results record it. */
 function RaceDays({ season, race }: { season: string; race: ImsaRace }) {
   const start = imsaRaceStart(season, race.round);
-  const sessions = imsaWeekendSchedule(season, race.round)?.sessions ?? [];
-  // A race over two days (Daytona) ends on the source's last day; otherwise on the race start.
-  const multiDay = !!race.end && !!race.start && race.end > race.start;
-  const days = weekendSpan(
-    [...sessions.map((s) => s.start), race.start],
-    multiDay ? race.end : (start ?? race.start),
-  );
+  const days = imsaRaceDays(season, race);
   return (
     <>
       <span className="race-card__date">

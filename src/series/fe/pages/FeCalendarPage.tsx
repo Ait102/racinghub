@@ -5,9 +5,8 @@ import { DataState } from '../../../components/DataState';
 import { PageHeader } from '../../../components/PageHeader';
 import { ScheduleMoment, WeekendDates } from '../../../components/WeekendSchedule';
 import { useNow } from '../../../hooks/useNow';
-import { weekendSpan } from '../../../lib/raceSchedule';
 import { FeStatusBadge, NameFlag, WikiFlagImg, WikiSourceNote } from '../components/bits';
-import { feWeekendSchedule, isFeSprintWeekend } from '../data/schedule';
+import { feRaceDays, feWeekendSchedule, isFeSprintWeekend } from '../data/schedule';
 import { seasonLabel } from '../data/seasons';
 import { FE_STATUS_LABELS, nextRound, roundStatus, type FeStatus } from '../domain/status';
 import { useFeSeason } from '../hooks/data';
@@ -40,11 +39,7 @@ function Calendar({ season }: { season: string }) {
               r,
               status: roundStatus(r, now),
               start: sessions.find((session) => session.kind === 'race')?.start,
-              // Ends on the race start where the timetable gives it (a day later in some zones).
-              days: weekendSpan(
-                sessions.map((s) => s.start),
-                sessions.find((session) => session.kind === 'race')?.start ?? r.start,
-              ),
+              days: feRaceDays(season, r),
               sprintWeekend: isFeSprintWeekend(season, r),
             };
           });
